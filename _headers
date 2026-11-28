@@ -7,3 +7,10 @@
   Cache-Control: no-cache
 /*.css
   Cache-Control: no-cache
+
+# Сторінки ERP не можна вбудовувати в чужий сайт (clickjacking); свій iframe
+# (admin-prices → порівняння цін) лишається. base-uri / object-src / form-action —
+# щоб вставлена розмітка не могла перенаправити скрипти чи форми назовні.
+/*
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'

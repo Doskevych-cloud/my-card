@@ -97,7 +97,11 @@ function returnTo(u) {
   // or \ (protocol-relative bypass), and the path must not contain a colon
   // (scheme smuggling via `/%3A`, though URL decoding is limited here).
   // Сторінка, куди доступу нема, — не повертаємо туди, інакше після входу одразу deny.
-  if (/^\/[^\/\\:]/.test(p) && !p.includes(':') && (!Auth.canOpen || Auth.canOpen(p, u))) return p;
+  // Пробіли й керівні символи браузер з адреси викидає: `/<таб>/evil.com` ставав `//evil.com`.
+  // Тому додатково звіряємо, куди шлях резолвиться насправді.
+  let same = false;
+  try { same = new URL(p, location.origin).origin === location.origin; } catch (_) {}
+  if (same && /^\/[^\/\\:]/.test(p) && !/[\u0000-\u0020]/.test(p) && !p.includes(':') && (!Auth.canOpen || Auth.canOpen(p, u))) return p;
   // Без return — у домашній розділ юзера, а не на дашборд, до якого доступу може не бути
   const h = u && Auth.homeHref ? Auth.homeHref(u) : '';
   return h && h !== 'login.html' ? h : 'index.html';

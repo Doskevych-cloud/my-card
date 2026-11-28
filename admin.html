@@ -7,9 +7,9 @@
 <script>
   try { document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || 'light'); } catch(e){ document.documentElement.setAttribute('data-theme','light'); }
 </script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/uk.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" integrity="sha384-RkASv+6KfBMW9eknReJIJ6b3UnjKOKC5bOUaNgIY778NFbQ8MtWq9Lr/khUgqtTt" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" integrity="sha384-5JqMv4L/Xa0hfvtF06qboNdhvuYXUku9ZrhZh3bSk8VXF0A/RuSLHpLsSV9Zqhl6" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/uk.js" integrity="sha384-HG+M/dqt+UQSFlJ+nBWGfRQV14nMLazc9UDtv6FbGVgyS4K1DwWWXAv3qWyzPSWw" crossorigin="anonymous"></script>
 <script src="date-range.js?v=20260522"></script>
 <script src="auth.js?v=20261022b"></script>
 <script src="header.js?v=20261022"></script>
@@ -694,12 +694,12 @@ function motRender() {
 function motCard(r) {
   if ((r.model || 'react_gp') === 'gen_plan') return motCardGen(r);
   const pct = ((r.gp_base_pct || 0) * 100);
-  const f = (id, v, attrs) => '<input class="input" id="mot_' + id + '_' + r.employee_ref_key + '" value="' + esc(v == null ? '' : v) + '" ' + (attrs || '') + '>';
+  const f = (id, v, attrs) => '<input class="input" id="mot_' + id + '_' + esc(r.employee_ref_key) + '" value="' + esc(v == null ? '' : v) + '" ' + (attrs || '') + '>';
   return '<div class="card" style="margin-bottom:14px;padding:16px">'
     + '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">'
     + '<b style="font-size:14px">' + esc(r.display_name || r.employee_ref_key) + '</b>'
     + '<span style="font-size:11px;color:var(--text3)">React (GP) · ' + esc(r.employee_ref_key) + '</span>'
-    + '<label style="margin-left:auto;font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><input type="checkbox" id="mot_active_' + r.employee_ref_key + '"' + (r.active ? ' checked' : '') + '> активний</label>'
+    + '<label style="margin-left:auto;font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><input type="checkbox" id="mot_active_' + esc(r.employee_ref_key) + '"' + (r.active ? ' checked' : '') + '> активний</label>'
     + '</div>'
     + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">'
     + fld('Ім’я (для UI)', f('name', r.display_name, ''))
@@ -711,17 +711,17 @@ function motCard(r) {
     + fld('Виключити клієнта (текст у назві)', f('excl', r.exclude_client_like, ''))
     + '</div>'
     + '<div style="display:flex;align-items:center;gap:14px;margin-top:12px;flex-wrap:wrap">'
-    + '<label style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><input type="checkbox" id="mot_comm_' + r.employee_ref_key + '"' + (r.add_commission ? ' checked' : '') + '> додавати «Інші доходи (комиссия по фін операціям.)» з P&L React</label>'
-    + '<label style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><input type="checkbox" id="mot_vat_' + r.employee_ref_key + '"' + (r.subtract_vat ? ' checked' : '') + '> віднімати ПДВ (рядок «ПДВ» з P&amp;L React)</label>'
+    + '<label style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><input type="checkbox" id="mot_comm_' + esc(r.employee_ref_key) + '"' + (r.add_commission ? ' checked' : '') + '> додавати «Інші доходи (комиссия по фін операціям.)» з P&L React</label>'
+    + '<label style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><input type="checkbox" id="mot_vat_' + esc(r.employee_ref_key) + '"' + (r.subtract_vat ? ' checked' : '') + '> віднімати ПДВ (рядок «ПДВ» з P&amp;L React)</label>'
     + '<div style="flex:1"></div>'
-    + '<button class="btn btn--ghost" onclick="motDelete(\'' + r.employee_ref_key + '\')" style="color:var(--red)">Видалити</button>'
-    + '<button class="btn btn--primary" onclick="motSave(\'' + r.employee_ref_key + '\')">Зберегти</button>'
+    + '<button class="btn btn--ghost" data-ref="' + esc(r.employee_ref_key) + '" onclick="motDelete(this.dataset.ref)" style="color:var(--red)">Видалити</button>'
+    + '<button class="btn btn--primary" data-ref="' + esc(r.employee_ref_key) + '" onclick="motSave(this.dataset.ref)">Зберегти</button>'
     + '</div></div>';
 }
 // Картка моделі «Генерація (квартальний план)». Шкала — текстом «поріг%:бонус%» через кому.
 // Плани кварталів і ручні місячні суми тут НЕ редагуються — вони вводяться прямо у звіті.
 function motCardGen(r) {
-  const f = (id, v, attrs) => '<input class="input" id="mot_' + id + '_' + r.employee_ref_key + '" value="' + esc(v == null ? '' : v) + '" ' + (attrs || '') + '>';
+  const f = (id, v, attrs) => '<input class="input" id="mot_' + id + '_' + esc(r.employee_ref_key) + '" value="' + esc(v == null ? '' : v) + '" ' + (attrs || '') + '>';
   let scaleTxt = '100:15, 70:11, 50:8, 0:5';
   try {
     const sc = JSON.parse(r.bonus_scale || '');
@@ -731,7 +731,7 @@ function motCardGen(r) {
     + '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">'
     + '<b style="font-size:14px">' + esc(r.display_name || r.employee_ref_key) + '</b>'
     + '<span style="font-size:11px;color:var(--text3)">Генерація (план) · ' + esc(r.employee_ref_key) + '</span>'
-    + '<label style="margin-left:auto;font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><input type="checkbox" id="mot_active_' + r.employee_ref_key + '"' + (r.active ? ' checked' : '') + '> активний</label>'
+    + '<label style="margin-left:auto;font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><input type="checkbox" id="mot_active_' + esc(r.employee_ref_key) + '"' + (r.active ? ' checked' : '') + '> активний</label>'
     + '</div>'
     + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">'
     + fld('Ім’я (для UI)', f('name', r.display_name, ''))
@@ -743,8 +743,8 @@ function motCardGen(r) {
     + '<div style="display:flex;align-items:center;gap:14px;margin-top:12px;flex-wrap:wrap">'
     + '<span style="font-size:12px;color:var(--text3)">Плани кварталів і місячні суми (аванс, ПДВ/дохід за документами, заблоковані ПН) — у самому звіті, клік по клітинці.</span>'
     + '<div style="flex:1"></div>'
-    + '<button class="btn btn--ghost" onclick="motDelete(\'' + r.employee_ref_key + '\')" style="color:var(--red)">Видалити</button>'
-    + '<button class="btn btn--primary" onclick="motSaveGen(\'' + r.employee_ref_key + '\')">Зберегти</button>'
+    + '<button class="btn btn--ghost" data-ref="' + esc(r.employee_ref_key) + '" onclick="motDelete(this.dataset.ref)" style="color:var(--red)">Видалити</button>'
+    + '<button class="btn btn--primary" data-ref="' + esc(r.employee_ref_key) + '" onclick="motSaveGen(this.dataset.ref)">Зберегти</button>'
     + '</div></div>';
 }
 function fld(label, inner) {
@@ -857,7 +857,7 @@ async function loadAutosyncStatus() {
 // ── Щоденні аналізи (heartbeat локальних джоб calls-report / chat-review) ──
 const JOB_LABELS = { calls_report: 'Дзвінки (РОП)', chat_review: 'Переписки (chat-review)' };
 const JOB_STATUS = { ok: 'відправлено', skip: 'пропуск', fail: 'помилка' };
-function jobEsc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function jobEsc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 function jobFmtDt(iso) {
   if (!iso) return '—';
   const local = new Date(iso).toLocaleString('uk-UA', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
@@ -1212,16 +1212,16 @@ function renderPermTree(perms, cardId) {
       const allKeys = gateKey ? [gateKey, ...childKeys] : childKeys;
       const allChecked = allKeys.every(k => perms[k]);
       const someChecked = allKeys.some(k => perms[k]);
-      const gid = cardId + '_' + (item.gate || item.children[0].key.split('_')[0]);
+      const gid = escapeHtml(cardId + '_' + (item.gate || item.children[0].key.split('_')[0]));
       html += `<div class="perm-group">`;
-      html += `<label class="perm-group-head"><input type="checkbox" data-group-toggle="${gid}" ${allChecked ? 'checked' : ''} ${!allChecked && someChecked ? 'data-indeterminate="1"' : ''} onchange="togglePermGroup(this,'${gid}')"> ${escapeHtml(item.group)}</label>`;
+      html += `<label class="perm-group-head"><input type="checkbox" data-group-toggle="${gid}" ${allChecked ? 'checked' : ''} ${!allChecked && someChecked ? 'data-indeterminate="1"' : ''} onchange="togglePermGroup(this,this.dataset.groupToggle)"> ${escapeHtml(item.group)}</label>`;
       if (item.note) html += `<div class="perm-note">${escapeHtml(item.note)}</div>`;
       html += `<div class="perm-group-children" data-group="${gid}">`;
       if (gateKey) {
-        html += `<label><input type="checkbox" data-mod="${gateKey}" data-gchild="${gid}" ${perms[gateKey] ? 'checked' : ''} onchange="updateGroupHead('${gid}')"> Доступ до модуля</label>`;
+        html += `<label><input type="checkbox" data-mod="${gateKey}" data-gchild="${gid}" ${perms[gateKey] ? 'checked' : ''} onchange="updateGroupHead(this.dataset.gchild)"> Доступ до модуля</label>`;
       }
       for (const ch of item.children) {
-        html += `<label><input type="checkbox" data-mod="${ch.key}" data-gchild="${gid}" ${perms[ch.key] ? 'checked' : ''} onchange="updateGroupHead('${gid}')"> ${escapeHtml(ch.label)}</label>`;
+        html += `<label><input type="checkbox" data-mod="${ch.key}" data-gchild="${gid}" ${perms[ch.key] ? 'checked' : ''} onchange="updateGroupHead(this.dataset.gchild)"> ${escapeHtml(ch.label)}</label>`;
       }
       html += `</div></div>`;
     }
@@ -1256,7 +1256,7 @@ function renderRoles() {
     <div class="role-card" data-role-id="${escapeHtml(r.id)}">
       <div class="role-card-head">
         <input type="text" value="${escapeHtml(r.name)}" data-field="name">
-        ${r.id === 'admin' ? '' : `<button class="btn btn--danger btn--sm" onclick="deleteRole('${escapeHtml(r.id)}')" title="Видалити роль">✕</button>`}
+        ${r.id === 'admin' ? '' : `<button class="btn btn--danger btn--sm" onclick="deleteRole(this.closest('.role-card').dataset.roleId)" title="Видалити роль">✕</button>`}
       </div>
       <div class="role-perms">${renderPermTree(perms, cid)}</div>
       <div class="role-card-foot">
@@ -1440,8 +1440,8 @@ async function runAutosync() {
       const color = p.err ? 'var(--bad)' : (p.muted ? 'var(--text3)' : 'var(--text)');
       return `<tr>
         <td style="padding:4px 12px 4px 0;width:1%">${icon}</td>
-        <td style="padding:4px 16px 4px 0;color:var(--text2)">${p.label}</td>
-        <td style="padding:4px 0;color:${color}">${p.info}</td>
+        <td style="padding:4px 16px 4px 0;color:var(--text2)">${escapeHtml(p.label)}</td>
+        <td style="padding:4px 0;color:${color}">${escapeHtml(p.info)}</td>
       </tr>`;
     }).join('');
     out.innerHTML = `
@@ -1625,10 +1625,10 @@ async function loadBotFeedback() {
       html += `<td style="font-size:18px;text-align:center">${icon}</td>`;
       html += `<td style="font-size:12px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(fb.user_text||'')}">${escapeHtml(fb.user_text || '—')}</td>`;
       html += `<td style="font-size:12px;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(fb.bot_text||'')}">${escapeHtml(fb.bot_text || '—')}</td>`;
-      html += `<td style="font-size:12px;max-width:200px;color:${corr ? 'var(--green)' : 'var(--text3)'};cursor:pointer" title="Натисни щоб редагувати" onclick="editCorrection(${fb.id}, this)" data-corr="${escapeHtml(corr)}">${escapeHtml(corr || '—')}</td>`;
+      html += `<td style="font-size:12px;max-width:200px;color:${corr ? 'var(--green)' : 'var(--text3)'};cursor:pointer" title="Натисни щоб редагувати" onclick="editCorrection(${Number(fb.id)}, this)" data-corr="${escapeHtml(corr)}">${escapeHtml(corr || '—')}</td>`;
       html += `<td style="font-size:12px;color:var(--text3)">@${escapeHtml(fb.reactor_username || '?')}</td>`;
-      html += `<td style="font-size:11px;color:var(--text3)">${when}</td>`;
-      html += `<td><button class="btn btn--ghost" style="font-size:11px;padding:2px 6px" onclick="deleteFeedback(${fb.id})">×</button></td>`;
+      html += `<td style="font-size:11px;color:var(--text3)">${escapeHtml(when)}</td>`;
+      html += `<td><button class="btn btn--ghost" style="font-size:11px;padding:2px 6px" onclick="deleteFeedback(${Number(fb.id)})">×</button></td>`;
       html += '</tr>';
     }
     html += '</tbody></table>';
@@ -1777,10 +1777,10 @@ async function loadNpConfig() {
         ? `${c.np_sender_name}${c.np_sender_edrpou ? ' · ЄДРПОУ ' + c.np_sender_edrpou : ''}`
         : 'ключ не занесено';
       html += `<div><div style="font-size:13px;color:var(--text)">${escapeHtml(c.name)}</div>` +
-              `<div id="npSub_${slug}" style="font-size:11px;color:var(--text3)">${escapeHtml(sub)}</div></div>`;
-      html += `<input data-nporg="${slug}" placeholder="${escapeHtml(mask || 'встав API-ключ')}" value="" autocomplete="off" style="${inputStyle}">`;
-      html += `<button class="btn btn--ghost" onclick="saveNpKey('${slug}')">Зберегти</button>`;
-      html += `<button class="btn btn--ghost" onclick="npVerifyKey('${slug}')">Перевірити</button>`;
+              `<div id="npSub_${escapeHtml(slug)}" style="font-size:11px;color:var(--text3)">${escapeHtml(sub)}</div></div>`;
+      html += `<input data-nporg="${escapeHtml(slug)}" placeholder="${escapeHtml(mask || 'встав API-ключ')}" value="" autocomplete="off" style="${inputStyle}">`;
+      html += `<button class="btn btn--ghost" data-slug="${escapeHtml(slug)}" onclick="saveNpKey(this.dataset.slug)">Зберегти</button>`;
+      html += `<button class="btn btn--ghost" data-slug="${escapeHtml(slug)}" onclick="npVerifyKey(this.dataset.slug)">Перевірити</button>`;
     }
     html += '</div>';
     html += '<div id="npVerifyOut" style="margin-top:10px;font-size:12px;color:var(--text3);white-space:pre-line"></div>';
@@ -1911,9 +1911,9 @@ function renderConvList(list) {
   el.innerHTML = list.map(c => {
     const title = c.chat_title || c.counterparty_name || 'Chat ' + c.chat_id;
     const ago = c.last_msg_at ? fmtAgo(c.last_msg_at) : '';
-    return `<div class="conv-item${_activeChat == c.chat_id ? ' active' : ''}" data-cid="${c.chat_id}" onclick="openConv('${c.chat_id}',this)">
+    return `<div class="conv-item${_activeChat == c.chat_id ? ' active' : ''}" data-cid="${esc(c.chat_id)}" onclick="openConv(this.dataset.cid,this)">
       <div class="ci-title">${esc(title)}</div>
-      <div class="ci-meta"><span>${c.msg_count} повідомл.</span><span>${c.org || ''}</span>${ago ? '<span>' + ago + '</span>' : ''}</div>
+      <div class="ci-meta"><span>${c.msg_count} повідомл.</span><span>${esc(c.org || '')}</span>${ago ? '<span>' + ago + '</span>' : ''}</div>
     </div>`;
   }).join('');
 }
@@ -1965,7 +1965,7 @@ async function openConv(chatId, el) {
   }
 }
 
-function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 
 // ── Прив'язка складів бригади до користувача ──
 let _brigadeWh = null, _whModalEmail = null;

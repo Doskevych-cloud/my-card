@@ -4,16 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Контрагенти</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" integrity="sha384-RkASv+6KfBMW9eknReJIJ6b3UnjKOKC5bOUaNgIY778NFbQ8MtWq9Lr/khUgqtTt" crossorigin="anonymous">
 <script>
   try { document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || 'light'); } catch(e){ document.documentElement.setAttribute('data-theme','light'); }
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha384-Yv5O+t3uE3hunW8uyrbpPW3iw6/5/Y7HitWJBLgqfMoA36NogMmy+8wWZMpn3HWc" crossorigin="anonymous"></script>
 <script src="auth.js?v=20261022b"></script>
 <script src="header.js?v=20261022"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/uk.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" integrity="sha384-5JqMv4L/Xa0hfvtF06qboNdhvuYXUku9ZrhZh3bSk8VXF0A/RuSLHpLsSV9Zqhl6" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/uk.js" integrity="sha384-HG+M/dqt+UQSFlJ+nBWGfRQV14nMLazc9UDtv6FbGVgyS4K1DwWWXAv3qWyzPSWw" crossorigin="anonymous"></script>
 <script src="date-range.js?v=20260522"></script>
 <script src="monthly-chart.js?v=mctrend20260430"></script>
 <link rel="stylesheet" href="theme.css">
@@ -515,7 +515,8 @@ function saveUrl(){
 function readUrl(){
   const h = new URLSearchParams(location.hash.slice(1));
   const p = h.get('preset');
-  if (h.get('from') && h.get('to')) {
+  const iso = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
+  if (iso(h.get('from')) && iso(h.get('to'))) {
     state.from = h.get('from'); state.to = h.get('to');
     state.preset = p || detectPreset(state.from, state.to) || '';
   } else {
@@ -1002,7 +1003,7 @@ function renderDetailPage(d){
     <div class="cell">
       <div class="lbl">Початковий залишок</div>
       <div class="val ${openCls}">${Math.abs(actUsd.opening) < 0.01 ? '0.00 $' : fmtCurSigned(actUsd.opening, 'USD')}</div>
-      <div class="sub">на ${period.from}</div>
+      <div class="sub">на ${esc(period.from)}</div>
     </div>
     <div class="cell">
       <div class="lbl">+ Збільшення боргу</div>
@@ -1017,7 +1018,7 @@ function renderDetailPage(d){
     <div class="cell closing">
       <div class="lbl">= Кінцевий залишок</div>
       <div class="val ${closeCls}">${Math.abs(actUsd.closing) < 0.01 ? '0.00 $' : fmtCurSigned(actUsd.closing, 'USD')}</div>
-      <div class="sub">на ${period.to}</div>
+      <div class="sub">на ${esc(period.to)}</div>
     </div>
   </div>
 

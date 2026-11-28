@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Первинка</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" integrity="sha384-RkASv+6KfBMW9eknReJIJ6b3UnjKOKC5bOUaNgIY778NFbQ8MtWq9Lr/khUgqtTt" crossorigin="anonymous">
 <script>
   try { document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || 'light'); } catch(e){ document.documentElement.setAttribute('data-theme','light'); }
 </script>
 <script src="auth.js?v=20261022b"></script>
 <script src="header.js?v=20261022"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/uk.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" integrity="sha384-5JqMv4L/Xa0hfvtF06qboNdhvuYXUku9ZrhZh3bSk8VXF0A/RuSLHpLsSV9Zqhl6" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/uk.js" integrity="sha384-HG+M/dqt+UQSFlJ+nBWGfRQV14nMLazc9UDtv6FbGVgyS4K1DwWWXAv3qWyzPSWw" crossorigin="anonymous"></script>
 <script src="date-range.js?v=20260522"></script>
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="base.css?v=20260712">
@@ -258,7 +258,7 @@ function readHash() {
 function saveHash() { try { history.replaceState(null, '', '#' + new URLSearchParams({ view: state.view, org: state.org, p: state.preset || '' })); } catch(_) {} }
 
 const fmt = (n, d=0) => { if (n == null || isNaN(n)) return '0'; const [i, f] = Number(n).toFixed(d).split('.'); const s = i.replace(/\B(?=(\d{3})+(?!\d))/g, ' '); return d ? `${s},${f}` : s; };
-const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const fmtD = iso => iso ? iso.slice(0,10).split('-').reverse().join('.') : '—';
 const curL = c => (!c || c === 'UAH') ? 'грн' : c;
 // Валютний «рахунок»/«інше» — це інвойс імпорту.
@@ -335,10 +335,10 @@ function renderChains(d) {
   const gaps = d.gaps_by_cp.slice(0, 12);
   const gapsHtml = gaps.length && !state.search ? `<div class="box"><div class="h">Без первинки — по контрагентах <span class="meta">топ ${gaps.length}</span></div>
     <div class="tbl-wrap"><table class="t"><thead><tr><th>Контрагент</th><th>ЄДРПОУ</th>${d.multi ? '<th>Орг.</th>' : ''}<th class="num">Платежів</th><th class="num">Сума, грн</th></tr></thead><tbody>
-    ${gaps.map(g => `<tr class="row" onclick="document.getElementById('searchIn').value='${esc(g.cp_edrpou || g.cp_name || '')}';state.search='${esc((g.cp_edrpou || g.cp_name || '').toLowerCase())}';render()"><td class="cp">${esc(g.cp_name || '—')}</td><td class="dim">${esc(g.cp_edrpou || '')}</td>${d.multi ? `<td>${esc(g.org)}</td>` : ''}<td class="num">${g.n}</td><td class="num amt" style="color:var(--red)">${fmt(g.sum)}</td></tr>`).join('')}
+    ${gaps.map(g => `<tr class="row" data-q="${esc(g.cp_edrpou || g.cp_name || '')}" onclick="document.getElementById('searchIn').value=this.dataset.q;state.search=this.dataset.q.toLowerCase();render()"><td class="cp">${esc(g.cp_name || '—')}</td><td class="dim">${esc(g.cp_edrpou || '')}</td>${d.multi ? `<td>${esc(g.org)}</td>` : ''}<td class="num">${g.n}</td><td class="num amt" style="color:var(--red)">${fmt(g.sum)}</td></tr>`).join('')}
     </tbody></table></div></div>` : '';
   if (!rows.length) { document.getElementById('body').innerHTML = gapsHtml + '<div class="empty">Нічого не знайдено за фільтрами</div>'; return; }
-  const docCell = (arr, none) => arr.length ? arr.map(x => `<span class="doc" title="${esc(x.files.map(f => f.path + ' · стор. ' + f.page).join('\n'))}${x.fifo_amount != null ? '\nзараховано по контрагенту: ' + fmt(x.fifo_amount, 2) + ' ' + curL(x.currency) + ' з ' + fmt(x.total, 2) : ''}">${docT(x)} ${esc(x.number || '')}${x.date ? ' · ' + fmtD(x.date) : ''}${x.fifo_amount != null ? ' ·&nbsp;част.' : ''}</span>`).join('') : `<span class="doc none">${none}</span>`;
+  const docCell = (arr, none) => arr.length ? arr.map(x => `<span class="doc" title="${esc(x.files.map(f => f.path + ' · стор. ' + f.page).join('\n'))}${x.fifo_amount != null ? '\nзараховано по контрагенту: ' + fmt(x.fifo_amount, 2) + ' ' + esc(curL(x.currency)) + ' з ' + fmt(x.total, 2) : ''}">${docT(x)} ${esc(x.number || '')}${x.date ? ' · ' + fmtD(x.date) : ''}${x.fifo_amount != null ? ' ·&nbsp;част.' : ''}</span>`).join('') : `<span class="doc none">${none}</span>`;
   const RED = { missing: 1, partial: 1, invoice_only: 1 };
   const html = rows.map((r, i) => {
     const p0 = r.payments[0];
@@ -348,7 +348,7 @@ function renderChains(d) {
       <td>${fmtD(r.date)}${fromUnf ? '<br><span class="src">з УНФ</span>' : ''}</td>
       <td class="cp" title="${esc(r.cp_name)}">${esc(r.cp_name || '—')}${d.multi ? ` <span style="color:var(--text3);font-weight:500">· ${esc(r.org)}</span>` : ''}</td>
       <td class="dim" title="${esc(purpose)}">${esc(purpose)}</td>
-      <td class="num amt">${r.direction === 'purchase' ? '−' : ''}${fmt(r.amount, 2)}${r.currency && r.currency !== 'UAH' ? ' ' + r.currency : ''}${(r.fx || []).length ? `<br><span class="src">${r.fx.map(f => fmt(f.amount, 2) + ' ' + f.cur).join(' + ')}</span>` : ''}</td>
+      <td class="num amt">${r.direction === 'purchase' ? '−' : ''}${fmt(r.amount, 2)}${r.currency && r.currency !== 'UAH' ? ' ' + esc(r.currency) : ''}${(r.fx || []).length ? `<br><span class="src">${r.fx.map(f => fmt(f.amount, 2) + ' ' + esc(f.cur)).join(' + ')}</span>` : ''}</td>
       <td class="num amt"${RED[r.status] ? ' style="color:var(--red)"' : ''}>${r.gap ? fmt(r.gap, 2) : ''}</td>
       <td>${docCell(r.invoices, '—')}</td>
       <td>${docCell(r.deliveries, r.anchor === 'payment' ? 'нема' : '—')}</td>
@@ -361,14 +361,14 @@ function renderChains(d) {
   window._rows = rows;
 }
 function detHtml(r) {
-  const pays = r.payments.map(p => `<div>${fmtD(p.date)} · <b>${p.amount > 0 ? '+' : ''}${fmt(p.amount, 2)}</b>${p.fx ? ` (${fmt(p.fx.amount, 2)} ${p.fx.cur})` : ''} ${esc(p.bank || '')}${p.source === 'unf' ? ' <span class="src">(з УНФ — виписки за цей місяць в архіві нема)</span>' : ''} ${p.doc_no ? '№' + esc(p.doc_no) : ''} — ${esc(p.purpose || '')}${p.verdict ? ` <span class="verd">вердикт: ${ST[p.verdict] || p.verdict}${p.note ? ' (' + esc(p.note) + ')' : ''}</span>` : ''}</div>`).join('');
-  const docs = [...r.invoices, ...r.deliveries, ...r.ttn].map(x => `<div><b>${docT(x)} ${esc(x.number || '')}</b> від ${fmtD(x.date)} · ${x.total != null ? fmt(x.total, 2) + ' ' + curL(x.currency) : 'сума не розпізнана'}${x.fifo_amount != null ? ` · <b>зараховано ${fmt(x.fifo_amount, 2)} ${curL(x.currency)}</b> по контрагенту` : ''}${x.invoice_ref ? ' · розр. док. №' + esc(x.invoice_ref) : ''}${x.confidence != null ? ` · впевненість ${Math.round(x.confidence * 100)}%` : ''}<br>${x.files.map(f => `<span class="path">${esc(f.path)} · стор. ${f.page}${f.page_to > f.page ? '–' + f.page_to : ''}</span>`).join('<br>')}</div>`).join('');
+  const pays = r.payments.map(p => `<div>${fmtD(p.date)} · <b>${p.amount > 0 ? '+' : ''}${fmt(p.amount, 2)}</b>${p.fx ? ` (${fmt(p.fx.amount, 2)} ${esc(p.fx.cur)})` : ''} ${esc(p.bank || '')}${p.source === 'unf' ? ' <span class="src">(з УНФ — виписки за цей місяць в архіві нема)</span>' : ''} ${p.doc_no ? '№' + esc(p.doc_no) : ''} — ${esc(p.purpose || '')}${p.verdict ? ` <span class="verd">вердикт: ${esc(ST[p.verdict] || p.verdict)}${p.note ? ' (' + esc(p.note) + ')' : ''}</span>` : ''}</div>`).join('');
+  const docs = [...r.invoices, ...r.deliveries, ...r.ttn].map(x => `<div><b>${docT(x)} ${esc(x.number || '')}</b> від ${fmtD(x.date)} · ${x.total != null ? fmt(x.total, 2) + ' ' + esc(curL(x.currency)) : 'сума не розпізнана'}${x.fifo_amount != null ? ` · <b>зараховано ${fmt(x.fifo_amount, 2)} ${esc(curL(x.currency))}</b> по контрагенту` : ''}${x.invoice_ref ? ' · розр. док. №' + esc(x.invoice_ref) : ''}${x.confidence != null ? ` · впевненість ${Math.round(x.confidence * 100)}%` : ''}<br>${x.files.map(f => `<span class="path">${esc(f.path)} · стор. ${f.page}${f.page_to > f.page ? '–' + f.page_to : ''}</span>`).join('<br>')}</div>`).join('');
   const pk = r.payments[0] ? r.payments[0].key : null;
-  const btns = pk ? `<div class="btns">
-      <span class="btn" onclick="event.stopPropagation();verdict('${esc(r.org)}','${pk}','not_needed')">Не потребує первинки</span>
-      <span class="btn" onclick="event.stopPropagation();verdict('${esc(r.org)}','${pk}','expected')">Очікується</span>
-      <span class="btn" onclick="event.stopPropagation();verdict('${esc(r.org)}','${pk}','link')">Привʼязати документ…</span>
-      <span class="btn" onclick="event.stopPropagation();verdict('${esc(r.org)}','${pk}','clear')">Скинути вердикт</span>
+  const btns = pk ? `<div class="btns" data-org="${esc(r.org)}" data-pk="${esc(pk)}">
+      <span class="btn" onclick="event.stopPropagation();verdict(this.parentNode.dataset.org,this.parentNode.dataset.pk,'not_needed')">Не потребує первинки</span>
+      <span class="btn" onclick="event.stopPropagation();verdict(this.parentNode.dataset.org,this.parentNode.dataset.pk,'expected')">Очікується</span>
+      <span class="btn" onclick="event.stopPropagation();verdict(this.parentNode.dataset.org,this.parentNode.dataset.pk,'link')">Привʼязати документ…</span>
+      <span class="btn" onclick="event.stopPropagation();verdict(this.parentNode.dataset.org,this.parentNode.dataset.pk,'clear')">Скинути вердикт</span>
     </div>` : '';
   return `<div class="g"><b>Платежі</b>${pays ? '<br>' + pays : ' — нема у виписках'}</div><div class="g"><b>Документи</b>${docs ? '<br>' + docs : ' — нема в архіві'}</div>${r.tiers.length ? `<div class="verd">звʼязок: ${r.tiers.join(', ')}</div>` : ''}${btns}`;
 }

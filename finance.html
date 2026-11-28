@@ -4,21 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Фінанси</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" integrity="sha384-RkASv+6KfBMW9eknReJIJ6b3UnjKOKC5bOUaNgIY778NFbQ8MtWq9Lr/khUgqtTt" crossorigin="anonymous">
 <script>
   try { document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || 'light'); } catch(e){ document.documentElement.setAttribute('data-theme','light'); }
 </script>
 <script src="auth.js?v=20261022b"></script>
 <script src="header.js?v=20261022"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
 <script src="monthly-chart.js?v=mctrend20260430"></script>
 <!-- html2pdf.js for real PDF file download (not browser print dialog) -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/uk.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha384-Yv5O+t3uE3hunW8uyrbpPW3iw6/5/Y7HitWJBLgqfMoA36NogMmy+8wWZMpn3HWc" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" integrity="sha384-5JqMv4L/Xa0hfvtF06qboNdhvuYXUku9ZrhZh3bSk8VXF0A/RuSLHpLsSV9Zqhl6" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/uk.js" integrity="sha384-HG+M/dqt+UQSFlJ+nBWGfRQV14nMLazc9UDtv6FbGVgyS4K1DwWWXAv3qWyzPSWw" crossorigin="anonymous"></script>
 <script src="date-range.js?v=20260522"></script>
 <!-- SheetJS (xlsx) for Excel export -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="base.css?v=20260712">
 <style>
@@ -4825,7 +4825,7 @@ function cbRender() {
   if (!data) return;
 
   const CUR_SYM = { USD: '$', EUR: '€', UAH: '₴' };
-  const sym = c => CUR_SYM[c] || c;
+  const sym = c => CUR_SYM[c] || esc(c);
   const CUR_ORDER = ['USD','UAH','EUR'];
 
   // ── Summary: Ітого + окремо банки / каси з розбивкою по валютах ──
@@ -5013,13 +5013,13 @@ function cbRender() {
     const otherCurs = cursAll.filter(c => c !== mainCur);
     const breakdown = otherCurs.map(cur => {
       const bal = Number(a.by_currency[cur].balance) || 0;
-      return '<div class="cb-breakdown-row"><span class="cb-breakdown-cur">' + cur + '</span><span class="cb-breakdown-val">' + fmt(bal, 2) + ' ' + sym(cur) + '</span></div>';
+      return '<div class="cb-breakdown-row"><span class="cb-breakdown-cur">' + esc(cur) + '</span><span class="cb-breakdown-val">' + fmt(bal, 2) + ' ' + sym(cur) + '</span></div>';
     }).join('');
 
     const dom = cbBankDomain(a.description, a.account_type);
     const firstChar = esc(String(a.description || '?').trim().charAt(0).toUpperCase() || '?');
     const logoHtml = dom
-      ? '<img class="cb-logo" src="https://www.google.com/s2/favicons?domain=' + dom + '&sz=64" alt="" loading="lazy" onerror="this.outerHTML=\'<span class=cb-logo-fallback>' + firstChar + '</span>\'">'
+      ? '<img class="cb-logo" src="https://www.google.com/s2/favicons?domain=' + dom + '&sz=64" alt="" loading="lazy" data-fb="' + firstChar + '" onerror="var s=document.createElement(\'span\');s.className=\'cb-logo-fallback\';s.textContent=this.dataset.fb;this.replaceWith(s)">'
       : '<span class="cb-logo-fallback">' + firstChar + '</span>';
     const titleClean = cbCleanDescription(a.description) || a.description || '';
     const txHostId = 'cb-tx-' + a.ref_key;
@@ -5069,7 +5069,7 @@ function cbRender() {
     const curTotal = CB_SECTIONS.reduce((s, sec) => s + sumMainRounded(g[sec[0]]), 0);
     html += '<div class="cb-org-block">' +
       '<div class="cb-org-head">' +
-        '<span class="cb-org-name">' + cur + '</span>' +
+        '<span class="cb-org-name">' + esc(cur) + '</span>' +
         '<span class="cb-org-total">' + fmt(curTotal, 0) + ' ' + sym(cur) + '</span>' +
       '</div>';
     CB_SECTIONS.forEach(sec => {

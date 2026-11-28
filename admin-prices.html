@@ -1242,21 +1242,21 @@ function render() {
     if (noprice) warns.push(`<span class="warn">${noprice} без ціни</span>`);
     return `
     <div class="cat-section ${isCollapsed ? 'collapsed' : ''} ${hiddenCat ? 'hidden' : ''}" data-slug="${esc(c.slug)}">
-      <div class="cat-head" onclick="toggleCat(event, '${esc(c.slug)}')">
+      <div class="cat-head" onclick="toggleCat(event, this.parentNode.dataset.slug)">
         <span class="caret">▾</span>
         <h2>${esc(c.title)}</h2>
         <span class="meta">${metaParts.join(' · ')}${warns.length ? ' · ' + warns.join(' · ') : ''}</span>
         <div class="spacer"></div>
         <div class="cat-actions" onclick="event.stopPropagation()">
-          <button onclick="openCatModal('${esc(c.slug)}')" title="Редагувати категорію">Ред.</button>
-          <button onclick="openItemModal(null, '${esc(c.slug)}')" title="Додати позицію">+ Позиція</button>
+          <button onclick="openCatModal(this.closest('.cat-section').dataset.slug)" title="Редагувати категорію">Ред.</button>
+          <button onclick="openItemModal(null, this.closest('.cat-section').dataset.slug)" title="Додати позицію">+ Позиція</button>
         </div>
       </div>
       <div class="cat-body">
         ${c.items.length ? renderCatTable(c) : `
           <div class="empty">Немає позицій
             <div class="hint">
-              <button class="btn btn--sm" style="margin-top:8px" onclick="openItemModal(null, '${esc(c.slug)}')">+ Додати першу</button>
+              <button class="btn btn--sm" style="margin-top:8px" onclick="openItemModal(null, this.closest('.cat-section').dataset.slug)">+ Додати першу</button>
             </div>
           </div>`}
       </div>
@@ -2551,7 +2551,7 @@ async function loadHistory() {
   const rows = data.broadcasts || [];
   if (!rows.length) { el.innerHTML = '<div class="loading-msg">Розсилок ще не було</div>'; return; }
   el.innerHTML = rows.map(b => `
-    <div class="hist-row" onclick="openDetail(${b.id})">
+    <div class="hist-row" onclick="openDetail(${Number(b.id)})">
       <span class="hist-date">${fmtDate(b.created_at)}</span>
       <span class="hist-text">${esc((b.text || '').substring(0, 100))}${(b.text || '').length > 100 ? '…' : ''}</span>
       ${mediaBadge(b.media_json)}
@@ -2653,7 +2653,7 @@ function renderTemplatePicker() {
   if (!allTemplates.length) { el.style.display = 'none'; return; }
   el.style.display = 'flex';
   el.innerHTML = allTemplates.map(t =>
-    `<span class="tpl-chip" onclick="applyTemplate(${t.id})" title="${esc(t.text.substring(0, 200))}">${esc(t.name)}</span>`
+    `<span class="tpl-chip" onclick="applyTemplate(${Number(t.id)})" title="${esc(t.text.substring(0, 200))}">${esc(t.name)}</span>`
   ).join('');
 }
 
@@ -2677,8 +2677,8 @@ function renderTemplatesList() {
       <div class="tpl-card-head">
         <span class="tpl-card-name">${esc(t.name)}</span>
         <span class="tpl-card-actions">
-          <span class="tpl-card-btn" onclick="editTpl(${t.id})">ред.</span>
-          <span class="tpl-card-btn del" onclick="deleteTpl(${t.id}, '${esc(t.name)}')">видалити</span>
+          <span class="tpl-card-btn" onclick="editTpl(${Number(t.id)})">ред.</span>
+          <span class="tpl-card-btn del" data-name="${esc(t.name)}" onclick="deleteTpl(${Number(t.id)}, this.dataset.name)">видалити</span>
         </span>
       </div>
       <div class="tpl-card-text">${esc(t.text)}</div>
@@ -2845,7 +2845,7 @@ function dlrFmtDate(iso) {
   function render(){
     if(!current.length){openMsg('Нічого не знайдено');return;}
     open=true;list.hidden=false;input.setAttribute('aria-expanded','true');
-    list.innerHTML=current.map((o,i)=>`<li class="combo__opt${i===active?' is-active':''}" role="option" data-i="${i}"><span>${o.value}</span>${o.area?`<span class="rgn">${o.area} обл.</span>`:''}</li>`).join('');
+    list.innerHTML=current.map((o,i)=>`<li class="combo__opt${i===active?' is-active':''}" role="option" data-i="${i}"><span>${esc(o.value)}</span>${o.area?`<span class="rgn">${esc(o.area)} обл.</span>`:''}</li>`).join('');
   }
   function choose(o){input.value=o.value;region.value=o.area;close();}
   async function search(q){

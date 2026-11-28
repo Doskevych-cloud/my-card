@@ -7,14 +7,14 @@
 <script>
   try { document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || 'light'); } catch(e){ document.documentElement.setAttribute('data-theme','light'); }
 </script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" integrity="sha384-RkASv+6KfBMW9eknReJIJ6b3UnjKOKC5bOUaNgIY778NFbQ8MtWq9Lr/khUgqtTt" crossorigin="anonymous">
 <script src="auth.js?v=20261022b"></script>
 <script src="header.js?v=20261022"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/uk.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" integrity="sha384-5JqMv4L/Xa0hfvtF06qboNdhvuYXUku9ZrhZh3bSk8VXF0A/RuSLHpLsSV9Zqhl6" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/uk.js" integrity="sha384-HG+M/dqt+UQSFlJ+nBWGfRQV14nMLazc9UDtv6FbGVgyS4K1DwWWXAv3qWyzPSWw" crossorigin="anonymous"></script>
 <script src="date-range.js?v=20260522"></script>
 <!-- html2pdf.js — пряме завантаження PDF-файлу (без діалогу друку) -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha384-Yv5O+t3uE3hunW8uyrbpPW3iw6/5/Y7HitWJBLgqfMoA36NogMmy+8wWZMpn3HWc" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="base.css?v=20260712">
 <style>
@@ -287,7 +287,7 @@ function fmt(n, dec = 0) {
   return Number(n).toLocaleString('uk-UA', { maximumFractionDigits: dec, minimumFractionDigits: dec });
 }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function curSign(cur){ return cur==='USD'?'$':cur==='EUR'?'€':cur==='UAH'?'₴':cur; }
+function curSign(cur){ return cur==='USD'?'$':cur==='EUR'?'€':cur==='UAH'?'₴':esc(cur); }
 
 let _picker;
 function setToday() {
@@ -585,7 +585,7 @@ function renderTable(currencies) {
     const clients = sortClients(c.clients);
 
     rows += `<tr class="ar-cur" data-cur="${esc(curKey)}"${collapsed ? ' data-collapsed="true"' : ''}>
-      <td onclick="toggleCur('${esc(curKey)}')">
+      <td onclick="toggleCur(this.parentNode.dataset.cur)">
         <span class="tri">▾</span>
         <span class="cur-badge">${esc(c.curName)}</span>
         ${fmt(c.total)} ${sign}

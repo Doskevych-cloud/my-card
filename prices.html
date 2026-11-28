@@ -9,8 +9,8 @@
   // embed=1 — сторінка вбудована табом в admin-prices.html: ховаємо шапку і саб-навігацію
   try { if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.setAttribute('data-embed', '1'); } catch(e){}
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js" integrity="sha384-0d+Gr7vM4Drod8E3hXKgciWJSWbjD/opKLLygI9ktiWbuvlDwQLzU46wJ9s5gsp7" crossorigin="anonymous"></script>
 <script src="auth.js?v=20261022b"></script>
 <script src="header.js?v=20261022"></script>
 <link rel="stylesheet" href="theme.css">
@@ -2097,7 +2097,7 @@ function buildComparison(genProds, helProds, dolProds, seProds, peProds, svProds
 // ═══════════════════════════════════════════════
 // RENDER TABLE
 // ═══════════════════════════════════════════════
-function fmt(v, cur) { if (v == null) return ''; const s = v.toLocaleString('uk-UA'); const c = cur === 'UAH' ? '₴' : cur === 'EUR' ? '€' : '$'; return c + s; }
+function fmt(v, cur) { if (v == null) return ''; v = Number(v); if (!isFinite(v)) return ''; const s = v.toLocaleString('uk-UA'); const c = cur === 'UAH' ? '₴' : cur === 'EUR' ? '€' : '$'; return c + s; }
 function delta(sup, gen) {
   if (sup == null || gen == null || gen === 0) return '';
   const d = (sup - gen) / gen;
@@ -2141,7 +2141,7 @@ function renderTable(rows) {
       <td class="d-best ${e}">${delta(bestNV,r.gNV)}</td>
       <td class="t-best ${e} bold">${fmt(bestV,bestC)}</td>
       <td class="d-best ${e}">${delta(bestV,r.gV)}</td>
-      <td class="t-gen ${e} bl stock">${r.gStock != null ? r.gStock : ''}</td>
+      <td class="t-gen ${e} bl stock">${r.gStock != null ? escapeHtml(r.gStock) : ''}</td>
       <td class="t-gen ${e} status">${escapeHtml(r.gSt||'')}</td>
       <td class="t-gen ${e}">${fmt(r.gNV,r.gC)}</td>
       <td class="t-gen ${e}">${fmt(r.gV,r.gC)}</td>

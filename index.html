@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Дашборд · RE:ACT</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" integrity="sha384-RkASv+6KfBMW9eknReJIJ6b3UnjKOKC5bOUaNgIY778NFbQ8MtWq9Lr/khUgqtTt" crossorigin="anonymous">
 <script>
   try { document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || 'light'); } catch(e){ document.documentElement.setAttribute('data-theme','light'); }
 </script>
@@ -25,8 +25,8 @@
   } catch (e) {}
 })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/uk.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" integrity="sha384-5JqMv4L/Xa0hfvtF06qboNdhvuYXUku9ZrhZh3bSk8VXF0A/RuSLHpLsSV9Zqhl6" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/uk.js" integrity="sha384-HG+M/dqt+UQSFlJ+nBWGfRQV14nMLazc9UDtv6FbGVgyS4K1DwWWXAv3qWyzPSWw" crossorigin="anonymous"></script>
 <script src="date-range.js?v=20260522"></script>
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="base.css?v=20260712">
@@ -432,7 +432,9 @@ function saveStateToUrl() {
 }
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
-  return { from: h.get('from') || '', to: h.get('to') || '', org: h.has('org') ? h.get('org') : undefined };
+  // Дати з адреси йдуть у посилання карток і в запити — приймаємо лише РРРР-ММ-ДД.
+  const iso = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s : '';
+  return { from: iso(h.get('from')), to: iso(h.get('to')), org: h.has('org') ? h.get('org') : undefined };
 }
 function applyStateToLinks() {
   document.querySelectorAll('.module-head a[href^="/"], #kpiHero a[href^="/"]').forEach(a => {
@@ -453,7 +455,7 @@ function applyStateToLinks() {
 function renderCards(elId, cards) {
   document.getElementById(elId).innerHTML = cards.map(c => {
     const tag = c.href ? 'a' : 'div';
-    const attrs = c.href ? ' href="' + c.href + '"' : '';
+    const attrs = c.href ? ' href="' + esc(c.href) + '"' : '';
     return '<' + tag + ' class="pnl-card"' + attrs + '>' +
       '<span class="cl">' + c.lbl + '</span>' +
       '<span class="cv' + (c.cls ? ' ' + c.cls : '') + '">' + c.val + '</span>' +

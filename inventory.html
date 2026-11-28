@@ -352,7 +352,7 @@ function onSearchInput() {
     (i.code || '').toLowerCase().includes(ql)
   ).slice(0, 12);
   list.innerHTML = matches.length
-    ? matches.map(m => `<div class="ac-item" onclick="pickProduct('${m.nom_key}')">
+    ? matches.map(m => `<div class="ac-item" data-key="${esc(m.nom_key)}" onclick="pickProduct(this.dataset.key)">
         <div>${hl(m.name, q)}</div>
         ${m.article ? `<div class="art">арт. ${hl(m.article, q)}</div>` : ''}
       </div>`).join('')
@@ -657,7 +657,7 @@ function rowHtml(it) {
   </tr>`;
 }
 
-function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 
 /* ── PDF Export ───────────────────────────────────────────────────────
  * Окремий самодостатній документ у новому вікні (патерн finance.html), а не
