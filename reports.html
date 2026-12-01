@@ -40,6 +40,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .toolbar .chip.active{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
 .toolbar .group .chip{border:none;background:transparent;padding:5px 10px;border-radius:6px}
 .toolbar .spacer{flex:1}
+/* ‹ період › — гортання місяців біля поля дат */
+.toolbar .date-nav{display:inline-flex;align-items:center;gap:4px}
+.toolbar .date-nav .mnav{padding:0;width:30px;height:30px;justify-content:center;font-size:16px;line-height:1;font-family:inherit}
+.toolbar .date-nav .mnav:disabled{opacity:.35;cursor:default;pointer-events:none}
 .toolbar .meta{font-size:11.5px;color:var(--text3)}
 .toolbar .meta b{color:var(--text2);font-weight:600}
 
@@ -184,6 +188,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
   .ptab,.stab{padding:6px 10px;font-size:11.5px;flex:0 0 auto}
   .toolbar{padding:8px;gap:6px;border-radius:10px}
   .toolbar .date-range-input{font-size:12px;padding:6px 8px}
+  .toolbar .date-nav{flex:1 1 100%}
+  .toolbar .date-nav .date-range-input{flex:1 1 auto;min-width:0}
   .toolbar input[type=text]{flex:1 1 100%;min-width:0;font-size:12px;padding:6px 8px}
   .toolbar .lbl{display:none}
   .toolbar .chip{padding:6px 10px;font-size:11px}
@@ -317,7 +323,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 
   <div class="toolbar">
     <span class="lbl">Період</span>
-    <input type="text" id="dateRange" class="date-range-input" readonly>
+    <span class="date-nav">
+      <button type="button" class="chip mnav" id="monthPrev" title="Попередній місяць" aria-label="Попередній місяць">‹</button>
+      <input type="text" id="dateRange" class="date-range-input" readonly>
+      <button type="button" class="chip mnav" id="monthNext" title="Наступний місяць" aria-label="Наступний місяць">›</button>
+    </span>
     <span class="group" id="presetGroup">
       <span class="chip" data-preset="month">Цей місяць</span>
       <span class="chip" data-preset="prevmonth">Минулий</span>
@@ -878,6 +888,7 @@ function syncPresetChips() {
   document.querySelectorAll('#presetGroup .chip').forEach(c => {
     c.classList.toggle('active', c.dataset.preset === state.preset);
   });
+  syncMonthNav();
 }
 function syncOrgChips() {
   document.querySelectorAll('.chip[data-org]').forEach(c => {
@@ -897,6 +908,37 @@ function setPreset(p) {
   state.from = _localISO(from);
   state.to = _localISO(to);
   state.preset = p;
+  syncInputs(); syncPresetChips(); saveStateToUrl(); load();
+}
+// Кнопки ‹ › біля поля дат: період = повний календарний місяць.
+// ‹ — місяць перед початком поточного періоду, › — місяць після його кінця
+// (для одного місяця це просто −1 / +1). Із «Весь час» відлік від сьогодні: ‹ минулий, › цей.
+function monthNavTarget(dir) {
+  let y, m;
+  if (state.preset === 'all' || !state.from || !state.to) {
+    const now = new Date();
+    y = now.getFullYear(); m = now.getMonth() + (dir < 0 ? -1 : 0);
+  } else {
+    const p = (dir < 0 ? state.from : state.to).split('-');
+    y = +p[0]; m = +p[1] - 1 + dir;
+  }
+  return { from: new Date(y, m, 1), to: new Date(y, m + 1, 0) };
+}
+// Місяць, що цілком раніше мінімальної дати пікера (напр. «Кваліфікація лідів» — з 23.09.2026), недоступний
+function monthNavAllowed(dir) {
+  const min = _picker && _picker.instance && _picker.instance.config.minDate;
+  return !(min && monthNavTarget(dir).to < min);
+}
+function syncMonthNav() {
+  const prev = document.getElementById('monthPrev');
+  if (prev) prev.disabled = !monthNavAllowed(-1);
+}
+function shiftMonth(dir) {
+  if (!monthNavAllowed(dir)) return;
+  const t = monthNavTarget(dir);
+  state.from = _localISO(t.from);
+  state.to = _localISO(t.to);
+  state.preset = detectPreset(state.from, state.to);
   syncInputs(); syncPresetChips(); saveStateToUrl(); load();
 }
 function setOrg(v) {
@@ -978,6 +1020,8 @@ function attachEvents() {
   document.querySelectorAll('#presetGroup .chip').forEach(c => {
     c.addEventListener('click', () => setPreset(c.dataset.preset));
   });
+  document.getElementById('monthPrev').addEventListener('click', () => shiftMonth(-1));
+  document.getElementById('monthNext').addEventListener('click', () => shiftMonth(1));
   document.querySelectorAll('#modeGroup .chip').forEach(c => {
     c.addEventListener('click', () => setMode(c.dataset.mode));
   });
@@ -2153,12 +2197,13 @@ const RS_LEAD_MGRS = ['Заболотна'];
 const RS_DATA_FROM = '2026-09-23';
 function rsClampPeriod() {
   const fp = _picker && _picker.instance;
-  if (state.report !== 'response' || state.rsHist) { if (fp) fp.set('minDate', null); return; }
+  if (state.report !== 'response' || state.rsHist) { if (fp) fp.set('minDate', null); syncMonthNav(); return; }
   if (fp) fp.set('minDate', new Date(2026, 8, 23)); // Date, не рядок: у пікера формат d.m.Y і '2026-09-23' він парсить у сміття
   let changed = false;
   if (state.from < RS_DATA_FROM) { state.from = RS_DATA_FROM; changed = true; }
   if (state.to < state.from) { state.to = state.from; changed = true; }
   if (changed) { state.preset = detectPreset(state.from, state.to); syncInputs(); syncPresetChips(); saveStateToUrl(); }
+  syncMonthNav();
 }
 const rsIsLeadMgr = l => RS_LEAD_MGRS.some(n => String(l.m0 || '').includes(n));
 function rsTi() { return state.rsTime === 'cal' ? 0 : 1; }
