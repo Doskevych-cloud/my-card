@@ -87,6 +87,43 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .funnel-row .col-num.conv{color:var(--accent)}
 .funnel-head{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;font-weight:700;padding:6px 4px;border-bottom:1px solid var(--border2);background:transparent;display:grid;grid-template-columns:220px 1fr 80px 90px 90px;gap:10px;align-items:center}
 .funnel-head .col-num{text-align:right}
+/* «Нові ліди по днях» над воронкою (з 10.12.2026): стовпчик = ліди дня, клік — ці ліди в таблиці.
+   offD / offM — число чи підпис сховано на десктопі / телефоні (густо), місце в сітці лишається;
+   noD / noM — другий рядок підпису (день тижня, рік) прибрано. */
+.dchart{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px 14px 6px;margin-bottom:18px}
+.dc-plot,.dc-axis{display:flex;gap:3px}
+.dc-plot{height:150px}
+.dc-col{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.dc-col.pick{cursor:pointer}
+.dc-v{font-size:11px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;line-height:1;margin-bottom:4px;white-space:nowrap}
+.dc-col.zero .dc-v{color:var(--text3);font-weight:400}
+.dc-bar{width:100%;max-width:44px;min-height:2px;background:var(--accent);opacity:.75;border-radius:3px 3px 0 0;transition:opacity .12s}
+.dc-col.today .dc-bar{opacity:.4}
+.dc-col.pick:hover .dc-bar{opacity:1}
+.dchart.has-pick .dc-col:not(.on) .dc-bar{opacity:.25}
+.dchart.has-pick .dc-col.pick:not(.on):hover .dc-bar{opacity:.6}
+.dc-col.on .dc-bar{opacity:1}
+.dc-col.on .dc-v{color:var(--accent)}
+.dc-axis{border-top:1px solid var(--border);padding-top:5px}
+.dc-x{flex:1 1 0;min-width:0;position:relative;height:var(--dcxh,28px);font-size:10.5px;line-height:1.3;color:var(--text2)}
+.dc-x>span{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center}
+.dc-x .wd{display:block;color:var(--text3)}
+.dc-x.future{color:var(--text3)}
+.dc-x.on,.dc-x.on .wd{color:var(--accent);font-weight:700}
+.dc-x.offD>span,.dc-v.offD{visibility:hidden}
+.dc-x .wd.noD{display:none}
+@media (max-width:720px){
+  .dchart{padding:12px 10px 4px}
+  .dc-plot{height:120px}
+  .dc-plot,.dc-axis{gap:2px}
+  .dc-v,.dc-x{font-size:10px}
+  .dc-x{height:var(--dcxhm,28px)}
+  .dc-x.offD>span,.dc-v.offD{visibility:visible}
+  .dc-x.offM>span,.dc-v.offM{visibility:hidden}
+  .dc-x .wd.noD{display:block}
+  .dc-x .wd.noM{display:none}
+  .section-h.dc-sec{flex-direction:column;align-items:flex-start;gap:4px}
+}
 
 /* Managers table */
 .mgr-wrap{overflow:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface2);margin-bottom:20px}
@@ -486,6 +523,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
       <li><b>Pipeline і Когорта:</b> угода, що дійшла до реалізації, вважається такою, що пройшла «Аванс».</li>
       <li><b>Клік по етапу</b> — у таблиці «Усі ліди» лишаються ті самі угоди, що в числі етапу: «За період» — ті, що зайшли в етап у вибрані дні; Pipeline і Когорта — ті, що дійшли до нього або далі. Статус у таблиці може бути іншим: угода пройшла етап і пішла далі, закрилась чи відклалась.</li>
     </ul>
+    <h3>Нові ліди по днях</h3>
+    <ul>
+      <li>Стовпчик — скільки угод стали лідами в цей день. <b>За період</b> — день, коли угода зайшла в «Нове»; <b>Когорта</b> — день створення угоди. Сума стовпчиків = «Лідів (етап 1)». У <b>Pipeline</b> «Лідів» — уся робота за історію, тому на графіку лише нові ліди, створені у вибрані дні (їх кількість — у підписі над графіком).</li>
+      <li>Фільтри звіту (менеджер, інтерес, канал, тип і клас клієнта) діють і на графік: з каналом Google — ліди з Google по днях.</li>
+      <li>Період довший за 62 дні — стовпчик на тиждень (з понеділка), довший за 400 днів — на місяць. Густо — частину чисел і підписів сховано, число видно в підказці при наведенні. «Весь час» — з першого місяця, де є ліди.</li>
+      <li>Сьогоднішній стовпчик блідіший — день ще триває; дні після сьогодні порожні. «У середньому за день» — лише за завершені дні періоду.</li>
+      <li><b>Клік по стовпчику</b> — у таблиці «Усі ліди» лише ліди цього дня (тижня, місяця); повторний клік або «× скинути» — усі. Працює разом із кліком по етапу.</li>
+      <li>Зазвичай угода заходить у «Нове» в день створення. У старих даних бувають масові заходи пізніше: 02.09.2025 у «Нове» зайшли 48 угод, створених раніше (з 2022 року), а 197 угод, створених у лютому 2026, — 23.02.2026. «За період» показує їх одним високим стовпчиком у день заходу, «Когорта» — за днем створення.</li>
+    </ul>
     <h3>Фільтри: менеджер, інтерес, канал</h3>
     <ul>
       <li>Фільтрують <b>угоди</b> за їхнім <b>поточним</b> значенням; воронка, KPI і список лідів перераховуються лише по цих угодах — у всіх трьох режимах. Колонки «Менеджер» і «Канал» у списку лідів — теж поточні значення.</li>
@@ -772,6 +818,7 @@ const state = {
   leadClass: '',        // '' | 'A' | 'B' | 'C'
   loading: false,
   stageFilter: null,    // null | 0..7 — drilldown по funnel: ліди, пораховані в цьому етапі (leadsList[].inStages)
+  dayPick: null,        // null | { unit: 'd'|'w'|'m', key } — стовпчик графіка «Нові ліди по днях»: ліди цього дня в таблиці
   channelFilter: null,  // null | '<назва каналу>' — drilldown по каналах: показувати угоди цього каналу
   advMgr: '',           // звіт «Підписані»: фільтр по менеджеру ('' = всі)
   advInterest: '',      // звіт «Підписані»: фільтр по групі інтересу ('' = всі)
@@ -3651,6 +3698,134 @@ function setBoSort() { state.boSort = state.boSort === 'wm' ? 'd' : 'wm'; render
 function openBoHelp() { document.getElementById('boHelpModal').classList.add('open'); }
 function closeBoHelp() { const m = document.getElementById('boHelpModal'); if (m) m.classList.remove('open'); }
 
+// ─── «Нові ліди по днях» над воронкою (з 10.12.2026) ───
+// Стовпчик — скільки угод стали лідами в цей день: «За період» — зайшли в «Нове», «Когорта» —
+// створені; сума = «Лідів (етап 1)». Pipeline — лише нові, створені у вибрані дні. День — `leadDate`
+// з бека (sheet.js), не «Створено»: у «Нове» угоди бувало заводили пізніше (23.02.2026 — 197 угод лютого).
+// Період понад 62 дні — по тижнях (з понеділка), понад 400 — по місяцях.
+const DC_WD = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+const DC_MON = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
+const DC_MON_FULL = ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];
+const DC_DAY = 86400000;
+const dcMs = iso => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
+const dcIso = ms => new Date(ms).toISOString().slice(0, 10);
+const dcDM = iso => iso.slice(8, 10) + '.' + iso.slice(5, 7);
+const leadsWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'лід' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'ліди' : 'лідів'; };
+// Відповідь бека без leadDate (старіша версія) — ліди етапу 1 за датою створення
+const leadDayOf = l => l.leadDate !== undefined ? l.leadDate : ((l.inStages || []).includes(0) ? l.createdDate : '');
+
+function leadDayModel(a) {
+  const from = a.from || state.from, to = a.to || state.to;
+  if (state.source !== 'sheet' || !Array.isArray(a.leadsList) || !/^\d{4}-\d{2}-\d{2}$/.test(from || '') || !/^\d{4}-\d{2}-\d{2}$/.test(to || '') || from >= to) {
+    state.dayPick = null;
+    return null;   // один день: стовпчик = «Лідів», графік нічого не додає
+  }
+  const f = dcMs(from), t = dcMs(to);
+  const days = Math.round((t - f) / DC_DAY) + 1;
+  const unit = days <= 62 ? 'd' : days <= 400 ? 'w' : 'm';
+  const buckets = [];
+  let indexOf;
+  if (unit === 'd') {
+    for (let ms = f; ms <= t; ms += DC_DAY) { const k = dcIso(ms); buckets.push({ key: k, from: k, to: k }); }
+    indexOf = d => Math.round((dcMs(d) - f) / DC_DAY);
+  } else if (unit === 'w') {
+    const w0 = f - ((new Date(f).getUTCDay() + 6) % 7) * DC_DAY;   // понеділок
+    for (let ms = w0; ms <= t; ms += 7 * DC_DAY) {
+      buckets.push({ key: dcIso(ms), from: dcIso(Math.max(ms, f)), to: dcIso(Math.min(ms + 6 * DC_DAY, t)) });
+    }
+    indexOf = d => Math.floor(Math.round((dcMs(d) - w0) / DC_DAY) / 7);
+  } else {
+    const d0 = new Date(f), y0 = d0.getUTCFullYear(), m0 = d0.getUTCMonth();
+    for (let y = y0, m = m0; Date.UTC(y, m, 1) <= t; ) {
+      const s = Date.UTC(y, m, 1), e = Date.UTC(y, m + 1, 0);
+      buckets.push({ key: dcIso(s).slice(0, 7), from: dcIso(Math.max(s, f)), to: dcIso(Math.min(e, t)), y, m });
+      if (++m > 11) { m = 0; y++; }
+    }
+    indexOf = d => (+d.slice(0, 4) - y0) * 12 + (+d.slice(5, 7) - 1 - m0);
+  }
+  buckets.forEach(b => { b.n = 0; });
+  const today = _localISO(new Date());
+  let total = 0, doneLeads = 0;
+  for (const l of a.leadsList) {
+    const d = leadDayOf(l);
+    if (!d || d < from || d > to) continue;
+    const b = buckets[indexOf(d)];
+    if (!b) continue;
+    b.n++; total++;
+    if (d < today) doneLeads++;
+  }
+  if (!total) { state.dayPick = null; return null; }
+  // «Весь час» (2020-01-01) — дата-заглушка, а не початок даних: порожні роки до першого ліда не малюємо
+  let avgFrom = from;
+  if (from === '2020-01-01') {
+    const first = buckets.findIndex(b => b.n > 0);
+    if (first > 0) { buckets.splice(0, first); avgFrom = buckets[0].from; }
+  }
+  // Середнє — лише за завершені дні: сьогоднішній ще триває
+  const doneTo = to < today ? to : dcIso(dcMs(today) - DC_DAY);
+  const doneDays = doneTo >= avgFrom ? Math.round((dcMs(doneTo) - dcMs(avgFrom)) / DC_DAY) + 1 : 0;
+  const p = state.dayPick;
+  const pickB = p && p.unit === unit ? buckets.find(b => b.key === p.key && b.n > 0) || null : null;
+  if (!pickB) state.dayPick = null;
+  return { unit, buckets, total, today, pickB, avg: doneDays ? doneLeads / doneDays : null,
+    max: Math.max(...buckets.map(b => b.n), 1) };
+}
+function dcPickLabel(m) {
+  const b = m.pickB;
+  return m.unit === 'd' ? `день: <b>${dcDM(b.key)}</b>`
+    : m.unit === 'w' ? `тиждень: <b>${dcDM(b.from)}–${dcDM(b.to)}</b>`
+    : `місяць: <b>${DC_MON_FULL[b.m]} ${b.y}</b>`;
+}
+function leadsByDayHTML(m) {
+  const { unit, buckets, today } = m, N = buckets.length;
+  // Густо — частину чисел і підписів ховаємо (десктоп / телефон окремо), стовпчики лишаються всі
+  const stepD = Math.ceil(N / 16), stepM = Math.ceil(N / 7);
+  const valD = N <= 40, valM = N <= 16;
+  const wdD = unit === 'd' && N <= 31, wdM = unit === 'd' && N <= 16;
+  let cols = '', xs = '', line2D = false, line2M = false;
+  buckets.forEach((b, i) => {
+    const future = b.from > today, partial = !future && b.to >= today;
+    const on = m.pickB === b;
+    const dow = DC_WD[new Date(dcMs(b.from)).getUTCDay()];
+    let tip, main, sub = '', subD = false, subM = false;
+    if (unit === 'd') {
+      main = dcDM(b.key);
+      sub = partial ? 'сьогодні' : dow; subD = wdD; subM = wdM;
+      tip = `${dow} ${main}${partial ? ' (сьогодні, день ще триває)' : ''}`;
+    } else if (unit === 'w') {
+      main = dcDM(b.from);
+      tip = `${dcDM(b.from)}–${dcDM(b.to)}${partial ? ' (тиждень ще триває)' : ''}`;
+    } else {
+      main = DC_MON[b.m];
+      if (i === 0 || b.m === 0) { sub = String(b.y); subD = subM = true; }
+      tip = `${DC_MON_FULL[b.m]} ${b.y}${partial ? ' (місяць ще триває)' : ''}`;
+    }
+    tip = future ? `${tip} — ще не настав` : `${tip} — ${fmt(b.n)} ${leadsWord(b.n)}${b.n ? ' · клік — ці ліди в таблиці' : ''}`;
+    const offD = i % stepD ? ' offD' : '', offM = i % stepM ? ' offM' : '';
+    if (sub && subD && !offD) line2D = true;
+    if (sub && subM && !offM) line2M = true;
+    cols += `<div class="dc-col${b.n ? ' pick' : ' zero'}${partial ? ' today' : ''}${on ? ' on' : ''}"${b.n ? ` data-k="${esc(b.key)}" data-u="${unit}"` : ''} title="${esc(tip)}">`
+      + (future ? '' : `<div class="dc-v${valD ? '' : ' offD'}${valM ? '' : ' offM'}">${fmt(b.n)}</div>`)
+      + (b.n ? `<div class="dc-bar" style="height:${Math.round(b.n / m.max * 85)}%"></div>` : '')
+      + `</div>`;
+    xs += `<div class="dc-x${offD}${offM}${future ? ' future' : ''}${on ? ' on' : ''}"><span>${esc(main)}`
+      + (sub ? `<span class="wd${subD ? '' : ' noD'}${subM ? '' : ' noM'}">${esc(sub)}</span>` : '')
+      + `</span></div>`;
+  });
+  const per = unit === 'd' ? 'по днях' : unit === 'w' ? 'по тижнях' : 'по місяцях';
+  const what = unit === 'd' ? 'дня' : unit === 'w' ? 'тижня' : 'місяця';
+  const hint = [];
+  if (state.mode === 'cumulative') hint.push(`створені у вибрані дні: ${fmt(m.total)}`);
+  if (m.avg !== null) hint.push(`у середньому ${m.avg.toLocaleString('uk-UA', { maximumFractionDigits: 1 })} за день`);
+  hint.push(`клік по стовпчику — ліди ${what} в таблиці нижче`);
+  return `
+  <div class="section-h dc-sec"><h2>📅 Нові ліди ${per}</h2><span class="hint">${hint.join(' · ')}</span></div>
+  <div class="dchart${m.pickB ? ' has-pick' : ''}">
+    <div class="dc-plot">${cols}</div>
+    <div class="dc-axis" style="--dcxh:${line2D ? 28 : 16}px;--dcxhm:${line2M ? 28 : 16}px">${xs}</div>
+  </div>`;
+}
+
 function render() {
   updateInfoBanner();
   renderFunnelFilters();
@@ -3781,6 +3956,10 @@ function render() {
   </div>`;
   html += interestCoverageNoteHTML(a);
 
+  // Нові ліди по днях — розклад «Лідів (етап 1)» за днем; клік по стовпчику — ці ліди в таблиці
+  const dayModel = leadDayModel(a);
+  if (dayModel) html += leadsByDayHTML(dayModel);
+
   // Funnel
   html += `
   <div class="section-h">
@@ -3822,6 +4001,9 @@ function render() {
       const si = state.stageFilter;
       list = list.filter(l => Array.isArray(l.inStages) ? l.inStages.includes(si) : (l.maxStageIdx ?? -1) >= si);
     }
+    // Стовпчик «Нових лідів по днях»: ті самі угоди, що в його числі (`leadDate` у межах дня / тижня / місяця)
+    const pickB = dayModel && dayModel.pickB;
+    if (pickB) list = list.filter(l => { const d = leadDayOf(l); return d && d >= pickB.from && d <= pickB.to; });
     list = [...list].sort((x, y) => {
       const col = leadsSort.col;
       let va = x[col], vb = y[col];
@@ -3834,9 +4016,11 @@ function render() {
     });
     const arrow = c => leadsSort.col === c ? (leadsSort.dir === 'asc' ? ' ↑' : ' ↓') : '';
     const th = (c, label) => `<th class="sortable ${leadsSort.col === c ? 'sorted' : ''}" data-col="${c}">${label}${arrow(c)}</th>`;
-    const filterTag = state.stageFilter !== null
+    const filterTag = (pickB
+      ? ` · ${dcPickLabel(dayModel)} <a href="#" id="clearDayPick" style="color:var(--accent);text-decoration:none;margin-left:6px">× скинути</a>`
+      : '') + (state.stageFilter !== null
       ? ` · стадія: <b>${esc(a.stages[state.stageFilter] || '')}</b> <a href="#" id="clearStageFilter" style="color:var(--accent);text-decoration:none;margin-left:6px">× скинути</a>`
-      : '';
+      : '');
     html += `
     <div class="section-h"><h2>📋 Усі ліди (${fmt(list.length)})</h2><span class="hint">Клік по заголовку — сортування${filterTag}</span></div>
     <div class="mgr-wrap"><table class="tasks-table" id="leadsTable" style="min-width:900px">
@@ -3935,6 +4119,17 @@ function render() {
   });
   const clr = document.getElementById('clearStageFilter');
   if (clr) clr.addEventListener('click', e => { e.preventDefault(); state.stageFilter = null; render(); });
+
+  // Клік по стовпчику «Нових лідів по днях» → ліди цього дня в таблиці; повторний — скинути
+  document.querySelectorAll('.dc-col.pick').forEach(col => {
+    col.addEventListener('click', () => {
+      const p = state.dayPick, k = col.dataset.k, u = col.dataset.u;
+      state.dayPick = p && p.key === k && p.unit === u ? null : { unit: u, key: k };
+      render();
+    });
+  });
+  const clrDay = document.getElementById('clearDayPick');
+  if (clrDay) clrDay.addEventListener('click', e => { e.preventDefault(); state.dayPick = null; render(); });
 }
 </script>
 </body>
