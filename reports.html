@@ -484,6 +484,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
       <li>8 етапів — від «Нове» до «Аванс отримано». «Успішно реалізовано» — це вже монтаж, не етап продажів.</li>
       <li><b>За період:</b> «Аванс отримано» = реальні переходи в «Аванс» у вибрані дні. Реалізацію в цьому місяці угоди з авансом у минулому авансом цього місяця не рахуємо.</li>
       <li><b>Pipeline і Когорта:</b> угода, що дійшла до реалізації, вважається такою, що пройшла «Аванс».</li>
+      <li><b>Клік по етапу</b> — у таблиці «Усі ліди» лишаються ті самі угоди, що в числі етапу: «За період» — ті, що зайшли в етап у вибрані дні; Pipeline і Когорта — ті, що дійшли до нього або далі. Статус у таблиці може бути іншим: угода пройшла етап і пішла далі, закрилась чи відклалась.</li>
     </ul>
     <h3>Фільтри: менеджер, інтерес, канал</h3>
     <ul>
@@ -770,7 +771,7 @@ const state = {
   clientType: '',       // '' | 'private' | 'business'
   leadClass: '',        // '' | 'A' | 'B' | 'C'
   loading: false,
-  stageFilter: null,    // null | 0..7 — drilldown по funnel: показувати лідів які доходили до цієї стадії або далі
+  stageFilter: null,    // null | 0..7 — drilldown по funnel: ліди, пораховані в цьому етапі (leadsList[].inStages)
   channelFilter: null,  // null | '<назва каналу>' — drilldown по каналах: показувати угоди цього каналу
   advMgr: '',           // звіт «Підписані»: фільтр по менеджеру ('' = всі)
   advInterest: '',      // звіт «Підписані»: фільтр по групі інтересу ('' = всі)
@@ -3800,7 +3801,7 @@ function render() {
     const fromPrev = (prev && prev.total > 0) ? f.total / prev.total : null;
     const active = state.stageFilter === i ? ' active' : '';
     html += `
-      <div class="funnel-row clickable${active}" data-stage-idx="${i}" title="Клік — показати ліди що доходили до цієї стадії">
+      <div class="funnel-row clickable${active}" data-stage-idx="${i}" title="${isCum || isCohort ? 'Клік — ліди, що дійшли до цієї стадії або далі' : 'Клік — ліди, що зайшли в цю стадію у вибрані дні'}">
         <div class="stage">${esc(f.stage)}</div>
         <div class="bar-wrap"><div class="bar" style="width:${w}%"></div><div class="bar-label">${fmt(f.total)}</div></div>
         <div class="col-num">${fmt(f.total)}</div>
@@ -3814,12 +3815,12 @@ function render() {
   if (state.source === 'sheet' && a.leadsList && a.leadsList.length) {
     let list = a.leadsList;
     if (state.stageFilter !== null) {
-      const stageName = (a.stages[state.stageFilter] || '').replace(/^\d+\.\s*/, '');
-      list = list.filter(l => {
-        if (l.currentStatus === stageName) return true;
-        if (stageName === 'Аванс отримано' && l.currentStatus === 'Успішно реалізовано') return true;
-        return false;
-      });
+      // Ті самі угоди, що в числі етапу: бек позначає в `inStages`, де порахована угода
+      // («За період» — зайшла в етап у вибрані дні; «Когорта» / Pipeline — дійшла до етапу
+      // чи далі). До 10.12.2026 фільтрували за поточним статусом — угода, що пройшла етап
+      // і пішла далі, закрилась чи відклалась, у розшифровку не потрапляла («1 лід, а його нема»).
+      const si = state.stageFilter;
+      list = list.filter(l => Array.isArray(l.inStages) ? l.inStages.includes(si) : (l.maxStageIdx ?? -1) >= si);
     }
     list = [...list].sort((x, y) => {
       const col = leadsSort.col;
@@ -3924,7 +3925,7 @@ function render() {
     });
   });
 
-  // Drilldown: клік по funnel-row → фільтр таблиці лідів за maxStageIdx
+  // Drilldown: клік по funnel-row → фільтр таблиці лідів за inStages (ті самі, що в числі етапу)
   document.querySelectorAll('.funnel-row.clickable').forEach(row => {
     row.addEventListener('click', () => {
       const idx = Number(row.dataset.stageIdx);
