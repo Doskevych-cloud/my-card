@@ -842,6 +842,10 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;user-select:none!i
             <label for="f_cert_url">Сертифікат, URL</label>
             <input id="f_cert_url" type="url" inputmode="url" placeholder="https://…">
           </div>
+          <div class="field">
+            <label for="f_promo_url">Промо для клієнта, URL</label>
+            <input id="f_promo_url" type="url" inputmode="url" placeholder="https://zisvitlom.in.ua/…">
+          </div>
         </div>
       </section>
       <section class="im-grp" id="pvCard">
@@ -1386,6 +1390,9 @@ function renderRow(it, c, opt = {}) {
   const certBadge = it.cert_url
     ? ` <a href="${safeUrl(it.cert_url)}" target="_blank" rel="noopener" class="ds-link" onclick="event.stopPropagation()">Cert ↗</a>`
     : '';
+  const promoBadge = it.promo_url
+    ? ` <a href="${safeUrl(it.promo_url)}" target="_blank" rel="noopener" class="ds-link" onclick="event.stopPropagation()">Промо ↗</a>`
+    : '';
 
   const warnIco = flags.no1c
     ? `<span class="warn-ico" title="Не привʼязано до 1С — ціна і залишки не тягнуться">!</span>`
@@ -1406,7 +1413,7 @@ function renderRow(it, c, opt = {}) {
   return `
     <tr class="${hidden ? 'row-hidden' : ''}" data-id="${it.id}">
       <td class="prod-cell">
-        <div class="name">${dragH}${warnIco}${esc(it.display_name || '—')}${dsBadge}${certBadge}</div>
+        <div class="name">${dragH}${warnIco}${esc(it.display_name || '—')}${dsBadge}${certBadge}${promoBadge}</div>
         ${specLine}
       </td>
       <td>${stockPill}</td>
@@ -1630,6 +1637,7 @@ function openItemModal(item, preSlug) {
   document.getElementById('f_brand').value = (item && item.brand) || '';
   document.getElementById('f_datasheet_url').value = (item && item.datasheet_url) || '';
   document.getElementById('f_cert_url').value = (item && item.cert_url) || '';
+  document.getElementById('f_promo_url').value = (item && item.promo_url) || '';
   document.getElementById('f_override_no_vat').value   = (item && item.override_price_no_vat   != null) ? item.override_price_no_vat   : '';
   document.getElementById('f_override_with_vat').value = (item && item.override_price_with_vat != null) ? item.override_price_with_vat : '';
   renderTiers(item && item.volume_tiers);
@@ -2044,6 +2052,7 @@ async function saveItem() {
     display_spec: document.getElementById('f_display_spec').value.trim() || null,
     datasheet_url: document.getElementById('f_datasheet_url').value.trim() || null,
     cert_url: document.getElementById('f_cert_url').value.trim() || null,
+    promo_url: document.getElementById('f_promo_url').value.trim() || null,
     override_price_no_vat:   document.getElementById('f_override_no_vat').value.trim()   || null,
     override_price_with_vat: document.getElementById('f_override_with_vat').value.trim() || null,
     volume_tiers: collectTiers(),
