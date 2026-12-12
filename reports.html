@@ -97,8 +97,29 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .dc-col.pick{cursor:pointer}
 .dc-v{font-size:11px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;line-height:1;margin-bottom:4px;white-space:nowrap}
 .dc-col.zero .dc-v{color:var(--text3);font-weight:400}
-.dc-bar{width:100%;max-width:44px;min-height:2px;background:var(--accent);opacity:.75;border-radius:3px 3px 0 0;transition:opacity .12s}
-.dc-col.today .dc-bar{opacity:.4}
+/* Стовпчик розбито на канали (з 12.12.2026): колір закріплений за каналом, а не за місцем у періоді.
+   Палітра — dataviz (сусідні пари стосу перевірено валідатором на фоні графіка, світла й темна);
+   ch6 — «Інші» (дрібні канали), ch7 — «без каналу» (поле порожнє), обидва сірі. Між сегментами — 2 px фону. */
+.dchart{--ch0:#338ced;--ch1:#e76624;--ch2:#00a888;--ch3:#d28e05;--ch4:#e24d8b;--ch5:#0aac23;--ch6:#8a8e96;--ch7:#4a4d54}
+[data-theme="light"] .dchart{--ch0:#257de0;--ch1:#f47230;--ch2:#00b894;--ch3:#f2a600;--ch4:#ee7fac;--ch5:#008a17;--ch6:#86868b;--ch7:#b8b8bd}
+.dchart{position:relative}
+.dc-bar{width:70%;max-width:24px;min-height:2px;display:flex;flex-direction:column-reverse;gap:2px;border-radius:4px 4px 0 0;overflow:hidden;transition:opacity .12s}
+.dc-seg{flex:1 1 0;min-height:0;transition:opacity .12s}
+.dchart.lg-on .dc-seg:not(.lg-hit){opacity:.15}
+.dc-lg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 12px;font-size:11.5px;line-height:1.4;color:var(--text2)}
+.dc-lg-i{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:default}
+.dc-lg-i i{width:10px;height:10px;border-radius:2px;flex:none}
+.dc-lg-i b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.dc-lg-i.lg-hit{color:var(--text)}
+.dc-tip{position:absolute;z-index:5;display:none;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:8px 10px;font-size:11.5px;line-height:1.45;color:var(--text2);min-width:140px;max-width:260px}
+.dc-tip .t{color:var(--text);font-weight:600;margin-bottom:3px;white-space:nowrap}
+.dc-tip .r{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.dc-tip .r i{width:10px;height:2px;border-radius:1px;flex:none}
+.dc-tip .r b{color:var(--text);font-weight:700;font-variant-numeric:tabular-nums;min-width:16px;text-align:right}
+.dc-tip .r.sum{margin-bottom:3px}
+.dc-tip .o{color:var(--text3);padding-left:33px;white-space:normal}
+.dc-tip .h{color:var(--text3);margin-top:4px;white-space:nowrap}
+.dc-col.today .dc-bar{opacity:.45}
 .dc-col.pick:hover .dc-bar{opacity:1}
 .dchart.has-pick .dc-col:not(.on) .dc-bar{opacity:.25}
 .dchart.has-pick .dc-col.pick:not(.on):hover .dc-bar{opacity:.6}
@@ -117,6 +138,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
   .dc-plot{height:120px}
   .dc-plot,.dc-axis{gap:2px}
   .dc-v,.dc-x{font-size:10px}
+  .dc-lg{font-size:10.5px;gap:3px 10px;margin-bottom:10px}
   .dc-x{height:var(--dcxhm,28px)}
   .dc-x.offD>span,.dc-v.offD{visibility:visible}
   .dc-x.offM>span,.dc-v.offM{visibility:hidden}
@@ -526,6 +548,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
     <h3>Нові ліди по днях</h3>
     <ul>
       <li>Стовпчик — скільки угод стали лідами в цей день. <b>За період</b> — день, коли угода зайшла в «Нове»; <b>Когорта</b> — день створення угоди. Сума стовпчиків = «Лідів (етап 1)». У <b>Pipeline</b> «Лідів» — уся робота за історію, тому на графіку лише нові ліди, створені у вибрані дні (їх кількість — у підписі над графіком).</li>
+      <li><b>Кольори — канали</b> (поточне поле «Канал реклами» угоди, як у фільтрі «Канал» і в колонці таблиці): шість найбільших — Google, Facebook, Organic, Repeat, Sarafan, Parthners — мають свої кольори, решта каналів — сірі «Інші», порожнє поле — світло-сіре «без каналу». Колір закріплений за каналом і не міняється від періоду до періоду. Біля назви в легенді — скільки лідів з каналу за період; «Інші» — наведи, щоб побачити, які саме. Наведи на стовпчик — розклад дня за каналами; на канал у легенді — лишаться яскравими лише його ліди.</li>
       <li>Фільтри звіту (менеджер, інтерес, канал, тип і клас клієнта) діють і на графік: з каналом Google — ліди з Google по днях.</li>
       <li>Період довший за 62 дні — стовпчик на тиждень (з понеділка), довший за 400 днів — на місяць. Густо — частину чисел і підписів сховано, число видно в підказці при наведенні. «Весь час» — з першого місяця, де є ліди.</li>
       <li>Сьогоднішній стовпчик блідіший — день ще триває; дні після сьогодні порожні. «У середньому за день» — лише за завершені дні періоду.</li>
@@ -3713,6 +3736,24 @@ const dcDM = iso => iso.slice(8, 10) + '.' + iso.slice(5, 7);
 const leadsWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'лід' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'ліди' : 'лідів'; };
 // Відповідь бека без leadDate (старіша версія) — ліди етапу 1 за датою створення
 const leadDayOf = l => l.leadDate !== undefined ? l.leadDate : ((l.inStages || []).includes(0) ? l.createdDate : '');
+// Канали на графіку (з 12.12.2026). Колір закріплений за каналом, а не за місцем у періоді: шість
+// найбільших за всю історію — свої кольори (--ch0…--ch5, у порядку стосу знизу вгору), решта — сірі
+// «Інші» (--ch6), порожній «Канал реклами» — «без каналу» (--ch7). Канал — поточний з картки угоди, як
+// у фільтрі «Канал» і в колонці таблиці. Назву звіряємо без регістру, кирилиця = латиниця («Оrganic»
+// у Planfix пишуть з кириличною «О»).
+const DC_CH_KEYS = [['google'], ['facebook'], ['organic'], ['repeat'], ['sarafan'], ['parthners', 'partners']];
+const DC_OTHER = 6, DC_NONE = 7;
+const dcFold = s => String(s || '').trim().toLowerCase().replace(/[аеорсіхук]/g, c => 'aeopcixyk'['аеорсіхук'.indexOf(c)]);
+function dcChSlot(ch) {
+  const f = dcFold(ch);
+  if (!f) return DC_NONE;
+  const i = DC_CH_KEYS.findIndex(ks => ks.includes(f));
+  return i >= 0 ? i : DC_OTHER;
+}
+const dcChName = (m, s) => s === DC_OTHER ? 'Інші' : s === DC_NONE ? 'без каналу' : m.ch.label[s];
+// «AI 3 · Direct 2» — з яких каналів складаються «Інші»
+const dcOthList = o => Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'uk')).map(([k, v]) => `${k} ${fmt(v)}`).join(' · ');
+let dcLast = null;   // модель останнього намальованого графіка — для підказки при наведенні
 
 function leadDayModel(a) {
   const from = a.from || state.from, to = a.to || state.to;
@@ -3743,7 +3784,9 @@ function leadDayModel(a) {
     }
     indexOf = d => (+d.slice(0, 4) - y0) * 12 + (+d.slice(5, 7) - 1 - m0);
   }
-  buckets.forEach(b => { b.n = 0; });
+  // b.s — ліди стовпчика за каналами (індекс = колір), b.o — з яких каналів його «Інші»
+  buckets.forEach(b => { b.n = 0; b.s = new Array(8).fill(0); b.o = {}; });
+  const chN = new Array(8).fill(0), chLabel = new Array(8).fill(''), othN = {};
   const today = _localISO(new Date());
   let total = 0, doneLeads = 0;
   for (const l of a.leadsList) {
@@ -3751,7 +3794,10 @@ function leadDayModel(a) {
     if (!d || d < from || d > to) continue;
     const b = buckets[indexOf(d)];
     if (!b) continue;
-    b.n++; total++;
+    const s = dcChSlot(l.channel), name = String(l.channel || '').trim();
+    b.n++; b.s[s]++; total++; chN[s]++;
+    if (s < DC_OTHER && !chLabel[s]) chLabel[s] = name;
+    if (s === DC_OTHER) { b.o[name] = (b.o[name] || 0) + 1; othN[name] = (othN[name] || 0) + 1; }
     if (d < today) doneLeads++;
   }
   if (!total) { state.dayPick = null; return null; }
@@ -3768,7 +3814,8 @@ function leadDayModel(a) {
   const pickB = p && p.unit === unit ? buckets.find(b => b.key === p.key && b.n > 0) || null : null;
   if (!pickB) state.dayPick = null;
   return { unit, buckets, total, today, pickB, avg: doneDays ? doneLeads / doneDays : null,
-    max: Math.max(...buckets.map(b => b.n), 1) };
+    max: Math.max(...buckets.map(b => b.n), 1),
+    ch: { n: chN, label: chLabel, oth: othN, count: chN.filter(Boolean).length } };
 }
 function dcPickLabel(m) {
   const b = m.pickB;
@@ -3787,26 +3834,24 @@ function leadsByDayHTML(m) {
     const future = b.from > today, partial = !future && b.to >= today;
     const on = m.pickB === b;
     const dow = DC_WD[new Date(dcMs(b.from)).getUTCDay()];
-    let tip, main, sub = '', subD = false, subM = false;
+    let main, sub = '', subD = false, subM = false;
     if (unit === 'd') {
       main = dcDM(b.key);
       sub = partial ? 'сьогодні' : dow; subD = wdD; subM = wdM;
-      tip = `${dow} ${main}${partial ? ' (сьогодні, день ще триває)' : ''}`;
     } else if (unit === 'w') {
       main = dcDM(b.from);
-      tip = `${dcDM(b.from)}–${dcDM(b.to)}${partial ? ' (тиждень ще триває)' : ''}`;
     } else {
       main = DC_MON[b.m];
       if (i === 0 || b.m === 0) { sub = String(b.y); subD = subM = true; }
-      tip = `${DC_MON_FULL[b.m]} ${b.y}${partial ? ' (місяць ще триває)' : ''}`;
     }
-    tip = future ? `${tip} — ще не настав` : `${tip} — ${fmt(b.n)} ${leadsWord(b.n)}${b.n ? ' · клік — ці ліди в таблиці' : ''}`;
     const offD = i % stepD ? ' offD' : '', offM = i % stepM ? ' offM' : '';
     if (sub && subD && !offD) line2D = true;
     if (sub && subM && !offM) line2M = true;
-    cols += `<div class="dc-col${b.n ? ' pick' : ' zero'}${partial ? ' today' : ''}${on ? ' on' : ''}"${b.n ? ` data-k="${esc(b.key)}" data-u="${unit}"` : ''} title="${esc(tip)}">`
+    // Сегменти каналів: перший — унизу (column-reverse), висота сегмента пропорційна його лідам
+    const segs = b.s.map((n, s) => n ? `<i class="dc-seg" data-s="${s}" style="flex-grow:${n};background:var(--ch${s})"></i>` : '').join('');
+    cols += `<div class="dc-col${b.n ? ' pick' : ' zero'}${partial ? ' today' : ''}${on ? ' on' : ''}" data-i="${i}"${b.n ? ` data-k="${esc(b.key)}" data-u="${unit}"` : ''}>`
       + (future ? '' : `<div class="dc-v${valD ? '' : ' offD'}${valM ? '' : ' offM'}">${fmt(b.n)}</div>`)
-      + (b.n ? `<div class="dc-bar" style="height:${Math.round(b.n / m.max * 85)}%"></div>` : '')
+      + (b.n ? `<div class="dc-bar" style="height:${Math.round(b.n / m.max * 85)}%">${segs}</div>` : '')
       + `</div>`;
     xs += `<div class="dc-x${offD}${offM}${future ? ' future' : ''}${on ? ' on' : ''}"><span>${esc(main)}`
       + (sub ? `<span class="wd${subD ? '' : ' noD'}${subM ? '' : ' noM'}">${esc(sub)}</span>` : '')
@@ -3818,12 +3863,36 @@ function leadsByDayHTML(m) {
   if (state.mode === 'cumulative') hint.push(`створені у вибрані дні: ${fmt(m.total)}`);
   if (m.avg !== null) hint.push(`у середньому ${m.avg.toLocaleString('uk-UA', { maximumFractionDigits: 1 })} за день`);
   hint.push(`клік по стовпчику — ліди ${what} в таблиці нижче`);
+  // Легенда — канали, що є в періоді, у порядку стосу; один канал (напр. фільтр «Канал») — без легенди
+  const lg = m.ch.count < 2 ? '' : `<div class="dc-lg">${m.ch.n.map((n, s) => n
+    ? `<span class="dc-lg-i" data-s="${s}"${s === DC_OTHER ? ` title="${esc(dcOthList(m.ch.oth))}"` : ''}><i style="background:var(--ch${s})"></i>${esc(dcChName(m, s))} <b>${fmt(n)}</b></span>`
+    : '').join('')}</div>`;
+  dcLast = m;
   return `
   <div class="section-h dc-sec"><h2>📅 Нові ліди ${per}</h2><span class="hint">${hint.join(' · ')}</span></div>
-  <div class="dchart${m.pickB ? ' has-pick' : ''}">
+  <div class="dchart${m.pickB ? ' has-pick' : ''}">${lg}
     <div class="dc-plot">${cols}</div>
     <div class="dc-axis" style="--dcxh:${line2D ? 28 : 16}px;--dcxhm:${line2M ? 28 : 16}px">${xs}</div>
+    <div class="dc-tip" role="tooltip"></div>
   </div>`;
+}
+// Підказка стовпчика: період, скільки лідів і розклад за каналами в порядку легенди
+function dcTipHTML(m, b) {
+  const future = b.from > m.today, partial = !future && b.to >= m.today;
+  const head = m.unit === 'd' ? `${DC_WD[new Date(dcMs(b.from)).getUTCDay()]} ${dcDM(b.key)}`
+    : m.unit === 'w' ? `${dcDM(b.from)}–${dcDM(b.to)}` : `${DC_MON_FULL[b.m]} ${b.y}`;
+  let h = `<div class="t">${esc(head)}</div>`;
+  if (future) return h + `<div class="h">${m.unit === 'd' ? 'день' : m.unit === 'w' ? 'тиждень' : 'місяць'} ще не настав</div>`;
+  if (partial) h += `<div class="h" style="margin:0 0 3px">${m.unit === 'd' ? 'сьогодні, день' : m.unit === 'w' ? 'тиждень' : 'місяць'} ще триває</div>`;
+  h += `<div class="r sum"><i></i><b>${fmt(b.n)}</b>${leadsWord(b.n)}</div>`;
+  if (m.ch.count > 1) b.s.forEach((n, s) => {
+    if (!n) return;
+    const names = s === DC_OTHER ? Object.keys(b.o) : null;   // «Інші» з одного каналу — його назвою
+    h += `<div class="r"><i style="background:var(--ch${s})"></i><b>${fmt(n)}</b>${esc(names && names.length === 1 ? names[0] : dcChName(m, s))}</div>`;
+    if (names && names.length > 1) h += `<div class="o">${esc(dcOthList(b.o))}</div>`;
+  });
+  if (b.n) h += `<div class="h">клік — ці ліди в таблиці</div>`;
+  return h;
 }
 
 function render() {
@@ -4130,6 +4199,36 @@ function render() {
   });
   const clrDay = document.getElementById('clearDayPick');
   if (clrDay) clrDay.addEventListener('click', e => { e.preventDefault(); state.dayPick = null; render(); });
+
+  // Підказка над стовпчиком — лише миша: на телефоні дотик = клік, і графік одразу перемальовується
+  const dch = document.querySelector('.dchart'), dtip = dch && dch.querySelector('.dc-tip');
+  if (dch && dtip && dcLast) {
+    const plot = dch.querySelector('.dc-plot');
+    plot.addEventListener('pointerover', e => {
+      if (e.pointerType === 'touch') return;
+      const col = e.target.closest('.dc-col'), b = col && dcLast.buckets[+col.dataset.i];
+      if (!b) return;
+      dtip.innerHTML = dcTipHTML(dcLast, b);
+      dtip.style.display = 'block';
+      // Збоку від стовпчика (праворуч у лівій половині, ліворуч — у правій), щоб не закривати його
+      const cr = dch.getBoundingClientRect(), r = col.getBoundingClientRect(), w = dtip.offsetWidth;
+      let left = (r.left + r.right) / 2 - cr.left < cr.width / 2 ? r.right - cr.left + 8 : r.left - cr.left - w - 8;
+      dtip.style.left = Math.max(6, Math.min(left, cr.width - w - 6)) + 'px';
+      dtip.style.top = (plot.getBoundingClientRect().top - cr.top) + 'px';
+    });
+    plot.addEventListener('pointerleave', () => { dtip.style.display = 'none'; });
+    // Легенда: наведення на канал — яскравими лишаються лише його сегменти
+    dch.querySelectorAll('.dc-lg-i').forEach(it => {
+      it.addEventListener('pointerenter', () => {
+        dch.classList.add('lg-on'); it.classList.add('lg-hit');
+        dch.querySelectorAll(`.dc-seg[data-s="${it.dataset.s}"]`).forEach(x => x.classList.add('lg-hit'));
+      });
+      it.addEventListener('pointerleave', () => {
+        dch.classList.remove('lg-on');
+        dch.querySelectorAll('.lg-hit').forEach(x => x.classList.remove('lg-hit'));
+      });
+    });
+  }
 }
 </script>
 </body>
