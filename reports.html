@@ -100,12 +100,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 /* Стовпчик розбито на канали (з 12.12.2026): колір закріплений за каналом, а не за місцем у періоді.
    Палітра — dataviz (сусідні пари стосу перевірено валідатором на фоні графіка, світла й темна);
    ch6 — «Інші» (дрібні канали), ch7 — «без каналу» (поле порожнє), обидва сірі. Між сегментами — 2 px фону. */
-.dchart{--ch0:#338ced;--ch1:#e76624;--ch2:#00a888;--ch3:#d28e05;--ch4:#e24d8b;--ch5:#0aac23;--ch6:#8a8e96;--ch7:#4a4d54}
-[data-theme="light"] .dchart{--ch0:#257de0;--ch1:#f47230;--ch2:#00b894;--ch3:#f2a600;--ch4:#ee7fac;--ch5:#008a17;--ch6:#86868b;--ch7:#b8b8bd}
+.dchart,.funnel{--ch0:#338ced;--ch1:#e76624;--ch2:#00a888;--ch3:#d28e05;--ch4:#e24d8b;--ch5:#0aac23;--ch6:#8a8e96;--ch7:#4a4d54}
+[data-theme="light"] .dchart,[data-theme="light"] .funnel{--ch0:#257de0;--ch1:#f47230;--ch2:#00b894;--ch3:#f2a600;--ch4:#ee7fac;--ch5:#008a17;--ch6:#86868b;--ch7:#b8b8bd}
 .dchart{position:relative}
 .dc-bar{width:70%;max-width:24px;min-height:2px;display:flex;flex-direction:column-reverse;gap:2px;border-radius:4px 4px 0 0;overflow:hidden;transition:opacity .12s}
 .dc-seg{flex:1 1 0;min-height:0;transition:opacity .12s}
-.dchart.lg-on .dc-seg:not(.lg-hit){opacity:.15}
+.lg-on .dc-seg:not(.lg-hit){opacity:.15}
 .dc-lg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 12px;font-size:11.5px;line-height:1.4;color:var(--text2)}
 .dc-lg-i{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:default}
 .dc-lg-i i{width:10px;height:10px;border-radius:2px;flex:none}
@@ -119,6 +119,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .dc-tip .r.sum{margin-bottom:3px}
 .dc-tip .o{color:var(--text3);padding-left:33px;white-space:normal}
 .dc-tip .h{color:var(--text3);margin-top:4px;white-space:nowrap}
+.dc-tip .p{color:var(--text3);margin-left:auto;padding-left:12px}
+/* «Воронка по етапах» з каналами (з 12.12.2026): смуга етапу = ті самі угоди, що в його числі (inStages), за каналами */
+.funnel{position:relative}
+.funnel .fl-lg{margin:0 4px 10px}
+.funnel-row .fstack{position:absolute;left:0;top:0;bottom:0;display:flex;gap:2px;border-radius:6px;overflow:hidden;transition:width .25s}
+.funnel-row .fstack .dc-seg{min-width:0}
 .dc-col.today .dc-bar{opacity:.45}
 .dc-col.pick:hover .dc-bar{opacity:1}
 .dchart.has-pick .dc-col:not(.on) .dc-bar{opacity:.25}
@@ -544,6 +550,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
       <li><b>За період:</b> «Аванс отримано» = реальні переходи в «Аванс» у вибрані дні. Реалізацію в цьому місяці угоди з авансом у минулому авансом цього місяця не рахуємо.</li>
       <li><b>Pipeline і Когорта:</b> угода, що дійшла до реалізації, вважається такою, що пройшла «Аванс».</li>
       <li><b>Клік по етапу</b> — у таблиці «Усі ліди» лишаються ті самі угоди, що в числі етапу: «За період» — ті, що зайшли в етап у вибрані дні; Pipeline і Когорта — ті, що дійшли до нього або далі. Статус у таблиці може бути іншим: угода пройшла етап і пішла далі, закрилась чи відклалась.</li>
+      <li><b>Кольори смуг — канали</b> тих самих угод, що в числі етапу (кольори й «Інші» / «без каналу» — як на графіку «Нові ліди по днях»). Наведи на етап — скільки угод з кожного каналу. У «Когорті» й Pipeline поруч — «% від №1» по каналу: яка частка лідів цього каналу дійшла до етапу, тобто конверсія каналу. У «За період» етапи — різні угоди, тому там лише кількості.</li>
     </ul>
     <h3>Нові ліди по днях</h3>
     <ul>
@@ -3750,7 +3757,7 @@ function dcChSlot(ch) {
   const i = DC_CH_KEYS.findIndex(ks => ks.includes(f));
   return i >= 0 ? i : DC_OTHER;
 }
-const dcChName = (m, s) => s === DC_OTHER ? 'Інші' : s === DC_NONE ? 'без каналу' : m.ch.label[s];
+const dcChName = (label, s) => s === DC_OTHER ? 'Інші' : s === DC_NONE ? 'без каналу' : label[s];
 // «AI 3 · Direct 2» — з яких каналів складаються «Інші»
 const dcOthList = o => Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'uk')).map(([k, v]) => `${k} ${fmt(v)}`).join(' · ');
 let dcLast = null;   // модель останнього намальованого графіка — для підказки при наведенні
@@ -3865,7 +3872,7 @@ function leadsByDayHTML(m) {
   hint.push(`клік по стовпчику — ліди ${what} в таблиці нижче`);
   // Легенда — канали, що є в періоді, у порядку стосу; один канал (напр. фільтр «Канал») — без легенди
   const lg = m.ch.count < 2 ? '' : `<div class="dc-lg">${m.ch.n.map((n, s) => n
-    ? `<span class="dc-lg-i" data-s="${s}"${s === DC_OTHER ? ` title="${esc(dcOthList(m.ch.oth))}"` : ''}><i style="background:var(--ch${s})"></i>${esc(dcChName(m, s))} <b>${fmt(n)}</b></span>`
+    ? `<span class="dc-lg-i" data-s="${s}"${s === DC_OTHER ? ` title="${esc(dcOthList(m.ch.oth))}"` : ''}><i style="background:var(--ch${s})"></i>${esc(dcChName(m.ch.label, s))} <b>${fmt(n)}</b></span>`
     : '').join('')}</div>`;
   dcLast = m;
   return `
@@ -3888,12 +3895,51 @@ function dcTipHTML(m, b) {
   if (m.ch.count > 1) b.s.forEach((n, s) => {
     if (!n) return;
     const names = s === DC_OTHER ? Object.keys(b.o) : null;   // «Інші» з одного каналу — його назвою
-    h += `<div class="r"><i style="background:var(--ch${s})"></i><b>${fmt(n)}</b>${esc(names && names.length === 1 ? names[0] : dcChName(m, s))}</div>`;
+    h += `<div class="r"><i style="background:var(--ch${s})"></i><b>${fmt(n)}</b>${esc(names && names.length === 1 ? names[0] : dcChName(m.ch.label, s))}</div>`;
     if (names && names.length > 1) h += `<div class="o">${esc(dcOthList(b.o))}</div>`;
   });
   if (b.n) h += `<div class="h">клік — ці ліди в таблиці</div>`;
   return h;
 }
+// «Воронка по етапах» за каналами (з 12.12.2026): смуга етапу — ті самі угоди, що в його числі
+// (бек позначає в leadsList[].inStages, де порахована угода), розкладені за каналом, як на графіку.
+// Старий бек без inStages або сума не зійшлась з етапом — null, смуги малюються як раніше (одним кольором).
+const dealsWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'угода' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'угоди' : 'угод'; };
+function funnelChModel(a) {
+  if (state.source !== 'sheet' || !Array.isArray(a.leadsList) || !a.leadsList.length || !Array.isArray(a.funnel)) return null;
+  const S = a.funnel.length;
+  const by = a.funnel.map(() => new Array(8).fill(0)), oth = a.funnel.map(() => ({}));
+  const label = new Array(8).fill(''), chTot = new Array(8).fill(0);
+  for (const l of a.leadsList) {
+    if (!Array.isArray(l.inStages)) return null;
+    const s = dcChSlot(l.channel), name = String(l.channel || '').trim();
+    if (s < DC_OTHER && !label[s]) label[s] = name;
+    for (const i of l.inStages) {
+      if (!(i >= 0 && i < S)) continue;
+      by[i][s]++; chTot[s]++;
+      if (s === DC_OTHER) oth[i][name] = (oth[i][name] || 0) + 1;
+    }
+  }
+  if (!by.every((row, i) => row.reduce((x, y) => x + y, 0) === a.funnel[i].total)) return null;
+  return { by, oth, label, count: chTot.filter(Boolean).length, present: chTot.map(n => n > 0) };
+}
+// Підказка етапу: скільки угод і розклад за каналами. У «Когорті» й Pipeline етапи — ті самі угоди, тож поруч
+// «% від №1» по каналу (конверсія лідів каналу до етапу). «За період» — етапи з різних угод, відсоток був би
+// неправдою (буває й понад 100%), тому лише кількості.
+function fTipHTML(a, fc, i) {
+  const f = a.funnel[i], b1 = fc.by[0];
+  let h = `<div class="t">${esc(f.stage)}</div><div class="r sum"><i></i><b>${fmt(f.total)}</b>${dealsWord(f.total)}</div>`;
+  if (fc.count > 1) fc.by[i].forEach((n, s) => {
+    if (!n) return;
+    const names = s === DC_OTHER ? Object.keys(fc.oth[i]) : null;
+    const conv = i > 0 && b1[s] && state.mode !== 'period' ? `<span class="p">${pct(n / b1[s])} від №1</span>` : '';
+    h += `<div class="r"><i style="background:var(--ch${s})"></i><b>${fmt(n)}</b>${esc(names && names.length === 1 ? names[0] : dcChName(fc.label, s))}${conv}</div>`;
+    if (names && names.length > 1) h += `<div class="o">${esc(dcOthList(fc.oth[i]))}</div>`;
+  });
+  h += `<div class="h">клік — ці угоди в таблиці</div>`;
+  return h;
+}
+let fcLast = null;   // модель каналів останньої намальованої воронки — для підказки етапу
 
 function render() {
   updateInfoBanner();
@@ -4029,13 +4075,20 @@ function render() {
   const dayModel = leadDayModel(a);
   if (dayModel) html += leadsByDayHTML(dayModel);
 
-  // Funnel
+  // Funnel — смуга етапу розкладена за каналами (funnelChModel), якщо є з чого
+  const fc = funnelChModel(a);
+  fcLast = fc;
+  const fcMulti = !!(fc && fc.count > 1);
+  const fcOthNames = fc ? [...new Set(fc.oth.flatMap(o => Object.keys(o)))].sort((x, y) => x.localeCompare(y, 'uk')).join(', ') : '';
+  const fLg = fcMulti ? `<div class="dc-lg fl-lg">${fc.present.map((on, s) => on
+    ? `<span class="dc-lg-i" data-s="${s}"${s === DC_OTHER && fcOthNames ? ` title="${esc(fcOthNames)}"` : ''}><i style="background:var(--ch${s})"></i>${esc(dcChName(fc.label, s))}</span>`
+    : '').join('')}</div>` : '';
   html += `
   <div class="section-h">
     <h2>🎯 Воронка по етапах</h2>
     <span class="hint">Бар = частка від найбільшого етапу</span>
   </div>
-  <div class="funnel">
+  <div class="funnel${fc ? ' has-ch' : ''}">${fLg}
     <div class="funnel-head">
       <div title="Стадія воронки продажів. 1=Нове → 8=Аванс отримано (фінал продажів)">Етап</div><div></div>
       <div class="col-num" title="${esc(isCum ? 'Скільки угод хоч раз дійшли до цієї стадії або далі.' : 'Скільки угод зайшло у цю стадію саме у вибрані дні.')}">Усього</div>
@@ -4049,15 +4102,17 @@ function render() {
     const fromPrev = (prev && prev.total > 0) ? f.total / prev.total : null;
     const active = state.stageFilter === i ? ' active' : '';
     html += `
-      <div class="funnel-row clickable${active}" data-stage-idx="${i}" title="${isCum || isCohort ? 'Клік — ліди, що дійшли до цієї стадії або далі' : 'Клік — ліди, що зайшли в цю стадію у вибрані дні'}">
+      <div class="funnel-row clickable${active}" data-stage-idx="${i}"${fc ? '' : ` title="${isCum || isCohort ? 'Клік — ліди, що дійшли до цієї стадії або далі' : 'Клік — ліди, що зайшли в цю стадію у вибрані дні'}"`}>
         <div class="stage">${esc(f.stage)}</div>
-        <div class="bar-wrap"><div class="bar" style="width:${w}%"></div><div class="bar-label">${fmt(f.total)}</div></div>
+        <div class="bar-wrap">${fc
+          ? `<div class="fstack" style="width:${w}%">${fc.by[i].map((n, s) => n ? `<i class="dc-seg" data-s="${s}" style="flex-grow:${n};background:var(--ch${s})"></i>` : '').join('')}</div>`
+          : `<div class="bar" style="width:${w}%"></div><div class="bar-label">${fmt(f.total)}</div>`}</div>
         <div class="col-num">${fmt(f.total)}</div>
         <div class="col-num conv">${fromPrev === null ? '—' : pct(fromPrev)}</div>
         <div class="col-num conv">${baseStageTotal > 0 ? pct(fromBase) : '—'}</div>
       </div>`;
   });
-  html += `</div>`;
+  html += `${fc ? '<div class="dc-tip ftip" role="tooltip"></div>' : ''}</div>`;
 
   // Усі ліди (sheet only) — сортовна таблиця
   if (state.source === 'sheet' && a.leadsList && a.leadsList.length) {
@@ -4217,18 +4272,40 @@ function render() {
       dtip.style.top = (plot.getBoundingClientRect().top - cr.top) + 'px';
     });
     plot.addEventListener('pointerleave', () => { dtip.style.display = 'none'; });
-    // Легенда: наведення на канал — яскравими лишаються лише його сегменти
-    dch.querySelectorAll('.dc-lg-i').forEach(it => {
-      it.addEventListener('pointerenter', () => {
-        dch.classList.add('lg-on'); it.classList.add('lg-hit');
-        dch.querySelectorAll(`.dc-seg[data-s="${it.dataset.s}"]`).forEach(x => x.classList.add('lg-hit'));
-      });
-      it.addEventListener('pointerleave', () => {
-        dch.classList.remove('lg-on');
-        dch.querySelectorAll('.lg-hit').forEach(x => x.classList.remove('lg-hit'));
-      });
-    });
   }
+  // Підказка етапу воронки — біля курсора (лише миша)
+  const fbox = document.querySelector('.funnel.has-ch'), ftip = fbox && fbox.querySelector('.ftip');
+  if (fbox && ftip && fcLast && a && Array.isArray(a.funnel)) {
+    fbox.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
+      const row = e.target.closest('.funnel-row'), i = row ? +row.dataset.stageIdx : -1;
+      if (!(i >= 0 && i < a.funnel.length)) { ftip.style.display = 'none'; ftip.dataset.i = ''; return; }
+      if (ftip.dataset.i !== String(i)) { ftip.innerHTML = fTipHTML(a, fcLast, i); ftip.dataset.i = String(i); }
+      ftip.style.display = 'block';
+      const cr = fbox.getBoundingClientRect(), w = ftip.offsetWidth, h = ftip.offsetHeight;
+      let left = e.clientX - cr.left + 14, top = e.clientY - cr.top + 14;
+      if (left + w > cr.width - 6) left = e.clientX - cr.left - w - 14;
+      if (top + h > cr.height - 6) top = Math.max(6, e.clientY - cr.top - h - 14);
+      ftip.style.left = Math.max(6, left) + 'px';
+      ftip.style.top = top + 'px';
+    });
+    fbox.addEventListener('pointerleave', () => { ftip.style.display = 'none'; ftip.dataset.i = ''; });
+  }
+  // Легенда (графік і воронка): наведення на канал — яскравими лишаються лише його сегменти в обох блоках
+  const lgBoxes = [...document.querySelectorAll('.dchart, .funnel.has-ch')];
+  document.querySelectorAll('.dc-lg-i').forEach(it => {
+    it.addEventListener('pointerenter', () => {
+      lgBoxes.forEach(box => {
+        box.classList.add('lg-on');
+        box.querySelectorAll(`.dc-seg[data-s="${it.dataset.s}"]`).forEach(x => x.classList.add('lg-hit'));
+      });
+      document.querySelectorAll(`.dc-lg-i[data-s="${it.dataset.s}"]`).forEach(x => x.classList.add('lg-hit'));
+    });
+    it.addEventListener('pointerleave', () => {
+      lgBoxes.forEach(box => box.classList.remove('lg-on'));
+      document.querySelectorAll('.lg-hit').forEach(x => x.classList.remove('lg-hit'));
+    });
+  });
 }
 </script>
 </body>
