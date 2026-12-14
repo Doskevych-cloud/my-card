@@ -111,6 +111,7 @@ table.t td.st{white-space:nowrap;font-weight:700}
       <span class="lbl">Період</span>
       <input type="text" id="dateRange" class="date-range-input" readonly>
       <span class="group">
+        <span class="chip" data-preset="today"     onclick="setPreset('today')">Сьогодні</span>
         <span class="chip" data-preset="month"     onclick="setPreset('month')">Цей місяць</span>
         <span class="chip" data-preset="prevmonth" onclick="setPreset('prevmonth')">Минулий</span>
         <span class="chip" data-preset="quarter"   onclick="setPreset('quarter')">Квартал</span>
@@ -229,7 +230,8 @@ function _localISO(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padS
 function setPreset(p, silent) {
   const now = new Date(), y = now.getFullYear(), m = now.getMonth();
   let from, to = now;
-  if (p === 'month') from = new Date(y, m, 1);
+  if (p === 'today') from = now;
+  else if (p === 'month') from = new Date(y, m, 1);
   else if (p === 'prevmonth') { from = new Date(y, m-1, 1); to = new Date(y, m, 0); }
   else if (p === 'quarter') { const q = Math.floor(m/3); from = new Date(y, q*3, 1); }
   else from = new Date(y, 0, 1);

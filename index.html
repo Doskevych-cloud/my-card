@@ -137,6 +137,7 @@ a.kpi:hover{border-color:var(--accent);transform:translateY(-1px)}
       <span class="lbl">Період</span>
       <input type="text" id="dateRange" class="date-range-input" readonly>
       <span class="group" id="periodGroup">
+        <span class="chip" data-preset="today">Сьогодні</span>
         <span class="chip" data-preset="month">Цей місяць</span>
         <span class="chip" data-preset="prevmonth">Минулий</span>
         <span class="chip" data-preset="quarter">Квартал</span>
@@ -395,7 +396,8 @@ function setPreset(p) {
   state.preset = p;
   const now = new Date(), y = now.getFullYear(), m = now.getMonth();
   let from, to = now;
-  if (p === 'month') from = new Date(y, m, 1);
+  if (p === 'today') from = now;
+  else if (p === 'month') from = new Date(y, m, 1);
   else if (p === 'prevmonth') { from = new Date(y, m-1, 1); to = new Date(y, m, 0); }
   else if (p === 'quarter') { const q = Math.floor(m/3); from = new Date(y, q*3, 1); }
   else if (p === 'year') from = new Date(y, 0, 1);
@@ -410,6 +412,7 @@ function syncPresetChip() {
 function detectPreset(from, to) {
   if (!from || !to) return '';
   const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  if (from === _iso(now) && to === from && now.getDate() !== 1) return 'today';
   const ms = _iso(new Date(y, m, 1)), me = _iso(new Date(y, m+1, 0));
   if (from === ms && to >= ms && to <= me) return 'month';
   const pms = _iso(new Date(y, m-1, 1)), pme = _iso(new Date(y, m, 0));
@@ -701,6 +704,7 @@ function prevPeriod(from, to) {
 }
 function periodLabel() {
   const p = state.preset;
+  if (p === 'today') return 'СЬОГ';
   if (p === 'month') return 'ЦМ';
   if (p === 'prevmonth') return 'ПМ';
   if (p === 'quarter') return 'КВ';

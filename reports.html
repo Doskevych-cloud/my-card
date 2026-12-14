@@ -312,6 +312,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
   .mgr-score thead th:first-child,.mgr-score tr.pr-total td:first-child{background:var(--surface)}
   .mgr-score tr.clickable.active td:first-child{background:linear-gradient(rgba(154,180,255,.12),rgba(154,180,255,.12)),var(--surface2)}
   .mgr-score .mgr-why{max-width:150px}
+  .mgr-mx .mgr-pc{display:block;margin-top:1px}
+  .mgr-mx td:first-child{min-width:96px}
 }
 @media (max-width:480px){
   .funnel-row,.funnel-head{grid-template-columns:100px 1fr 56px;gap:4px}
@@ -366,6 +368,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .mgr-note div+div{margin-top:4px}
 .mgr-note a{color:var(--accent);text-decoration:none}
 .mgr-note a:hover{text-decoration:underline}
+/* «Втрати» → «Де втрачаємо лідів»: етап × клас (з 09.12.2026); число — кнопка розшифровки */
+.mgr-mx tr.mgr-base td{background:var(--surface);color:var(--text3)}
+.mgr-mx td.mgr-cell{cursor:pointer}
+.mgr-mx td.mgr-cell:hover{color:var(--accent)}
+.mgr-mx td.mgr-cell.on,.mgr-mx tr:hover td.mgr-cell.on{background:rgba(154,180,255,.18);color:var(--accent);font-weight:700}
+.mgr-mx td:first-child{white-space:normal}
 .mgr-table tr.rs-click{cursor:pointer}
 .rs-table.rs-res{min-width:560px}
 .rs-table.rs-res th.c-day{width:34%}.rs-table.rs-res th.c-n{width:14%}
@@ -419,6 +427,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
       <button type="button" class="chip mnav" id="monthNext" title="Наступний місяць" aria-label="Наступний місяць">›</button>
     </span>
     <span class="group" id="presetGroup">
+      <span class="chip" data-preset="today">Сьогодні</span>
       <span class="chip" data-preset="month">Цей місяць</span>
       <span class="chip" data-preset="prevmonth">Минулий</span>
       <span class="chip" data-preset="quarter">Квартал</span>
@@ -629,6 +638,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
     </ul>
     <h3>Втрати</h3>
     <ul>
+      <li><b>Де втрачаємо лідів</b> — таблиця «етап × клас». Рядок — етап, після якого угоду закрили «не реалізовано» (найдальший, до якого вона дійшла); колонка — клас клієнта з картки угоди. «Лідів» — скільки лідів кожного класу, «Втрачено» — скільки з них програно, поруч — частка. Втратити лід класу A після КП дорожче, ніж лід класу C одразу після кваліфікації, — тому обидва виміри разом. У підказці числа — скільки лідів класу дійшли до етапу і яку частку з них тут закрили. Клік по числу — ці угоди нижче, з менеджером і причиною відмови (найдорожчі першими). Клік по менеджеру в таблиці — «Де втрачаємо лідів» лише по ньому. Рахує ті самі ліди, що таблиця менеджерів: «Втрачено · Разом» = «Програно» в її рядку «Разом».</li>
       <li>Програні — за найдальшим етапом, до якого дійшла угода: <b>до потреби</b> (не дійшли до «Виявлено потребу»), <b>потреба, ТЗ</b>, <b>після КП</b> («КП презентовано» чи далі).</li>
       <li><b>Головна причина</b> — найчастіша причина відмови з підзадачі «Отказ» (поле «Причина відмови»); решта — у підказці. «не вказано» — підзадачі з причиною нема.</li>
       <li><b>Без руху &gt;30 дн</b> — відкриті, не відкладені угоди, у яких задачу в Planfix не змінювали понад 30 днів (будь-яка зміна задачі скидає лічильник). У стані «на кінець періоду» не показується: це про сьогодні.</li>
@@ -642,7 +652,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
     </ul>
     <h3>Розшифровка</h3>
     <ul>
-      <li>Клік по рядку менеджера — нижче його угоди, своя для кожного вигляду: продажі з датою авансу; ліди періоду; програні, відкладені й без руху з причиною відмови; передані ліди з часом першого дзвінка (найповільніші й «не дзвонив» — першими). Номер угоди відкривається в Planfix, клік по заголовку — сортування. Повторний клік або «× скинути» — сховати.</li>
+      <li>Клік по рядку менеджера — нижче його угоди, своя для кожного вигляду: продажі з датою авансу; ліди періоду; програні, відкладені й без руху з причиною відмови (клік по числу в «Де втрачаємо лідів» — програні цього етапу й класу); передані ліди з часом першого дзвінка (найповільніші й «не дзвонив» — першими). Номер угоди відкривається в Planfix, клік по заголовку — сортування. Повторний клік або «× скинути» — сховати.</li>
     </ul>
     <h3>Навантаження</h3>
     <ul>
@@ -857,7 +867,7 @@ const state = {
   // Воронка: фільтри угоди — по ПОТОЧНОМУ значенню угоди, рахує бекенд
   fMgr: '',             // '' | ключ менеджера (як рядок вкладки «Менеджери»)
   fInterest: '',        // '' | групи через кому: ses,modern,goods,design,none (не заповнено) — можна кілька
-  fChannel: '',         // '' | ключ каналу (як рядок вкладки «Канали»)
+  fChannel: '',         // '' | ключі каналів через кому (як рядки вкладки «Канали») — можна кілька
   cohortCut: false,     // когорта «станом на кінець періоду» (hash cut=1): Воронка·Когорта, «Канали», «Менеджери»
   managerFilter: null,  // null | '<менеджер>' — drilldown на вкладці «Менеджери»
   mgrView: '',          // «Менеджери»: '' продажі | 'leads' / 'loss' / 'speed' — ліди періоду | 'load' навантаження
@@ -993,6 +1003,7 @@ function detectPreset(from, to) {
   if (from === '2020-01-01') return 'all';
   const now = new Date();
   const y = now.getFullYear(), m = now.getMonth();
+  if (from === _localISO(now) && to === from) return 'today';
   const monthStart = _localISO(new Date(y, m, 1));
   const monthEnd   = _localISO(new Date(y, m+1, 0));
   if (from === monthStart && to === monthEnd) return 'month';
@@ -1030,7 +1041,8 @@ function setPreset(p) {
   const y = now.getFullYear(), m = now.getMonth();
   // Match Planfix UI presets: period = full calendar range (not bounded by today).
   let from, to;
-  if (p === 'month') { from = new Date(y, m, 1); to = new Date(y, m+1, 0); }
+  if (p === 'today') { from = now; to = now; }
+  else if (p === 'month') { from = new Date(y, m, 1); to = new Date(y, m+1, 0); }
   else if (p === 'prevmonth') { from = new Date(y, m-1, 1); to = new Date(y, m, 0); }
   else if (p === 'quarter') { const q = Math.floor(m/3); from = new Date(y, q*3, 1); to = new Date(y, q*3+3, 0); }
   else if (p === 'year') { from = new Date(y, 0, 1); to = new Date(y, 11, 31); }
@@ -1197,7 +1209,10 @@ function funnelFiltersActive() { return !!(state.fMgr || state.fInterest || stat
 function renderFunnelFilters() {
   const el = document.getElementById('funnelFilters');
   if (!el) return;
-  ffCloseMenu();  // чіпи перемальовуються — меню від старого чіпа не лишаємо
+  // Чіпи перемальовуються — меню від старого чіпа не лишаємо. Виняток — меню каналів
+  // (кілька галочок поспіль): дані перезавантажились, а меню лишається, прив'язане до нового чіпа.
+  const keepCh = ffMenuEl && ffMenuKind === 'ch' && state.report === 'funnel';
+  if (!keepCh) ffCloseMenu();
   const chip = (on, label, onclick, title) =>
     `<span class="chip${on ? ' active' : ''}" onclick="${onclick}"${title ? ` title="${esc(title)}"` : ''}>${label}</span>`;
   // «Кваліфікація лідів»: лише «Інтерес» — тут, а не в тулбарі звіту (там він ламав рядок на ≤1440 px)
@@ -1221,14 +1236,15 @@ function renderFunnelFilters() {
     ${groups.map(g => chip(fInterestKeys().includes(g.key), esc(g.label), `toggleFunnelInterest('${esc(g.key)}')`, 'Можна обрати кілька')).join('')}
     <span class="sep"></span>
     <span class="lbl">Канал</span>
-    ${chip(!!state.fChannel, esc(ffShort(state.fChannel || 'Всі')) + ' ▾', "ffOpenMenu(event,'ch')", state.fChannel)}
+    ${chip(!!state.fChannel, esc(ffChannelLabel()) + ' ▾', "ffOpenMenu(event,'ch')", fChannelKeys().join(', ') + (state.fChannel ? '' : 'Можна обрати кілька')).replace('<span ', '<span data-ff="ch" ')}
     ${funnelFiltersActive() ? `<span class="sep"></span>${chip(false, '× Скинути', 'resetFunnelFilters()')}` : ''}`;
   el.style.display = '';
+  if (keepCh) ffAnchor = el.querySelector('[data-ff="ch"]');
 }
-let ffMenuEl = null, ffAnchor = null;  // ffAnchor — чіп, що відкрив меню
+let ffMenuEl = null, ffAnchor = null, ffMenuKind = '';  // ffAnchor — чіп, що відкрив меню
 function ffCloseMenu() {
   if (!ffMenuEl) return;
-  ffMenuEl.remove(); ffMenuEl = null; ffAnchor = null;
+  ffMenuEl.remove(); ffMenuEl = null; ffAnchor = null; ffMenuKind = '';
   document.removeEventListener('click', ffMenuOutside, true);
   window.removeEventListener('scroll', ffOnScroll, true);
 }
@@ -1258,13 +1274,36 @@ function ffOpenMenu(ev, kind) {
     it.onclick = () => { ffCloseMenu(); setFunnelFilter(key, val); };
     return it;
   };
-  menu.appendChild(mk(kind === 'mgr' ? 'Всі менеджери' : 'Всі канали', ''));
-  ((kind === 'mgr' ? opt.managers : opt.channels) || []).forEach(v => menu.appendChild(mk(v, v)));
+  if (kind === 'ch') {
+    // Канали — кілька одразу: клік ставить/знімає галочку, меню лишається відкритим
+    const all = mk('Всі канали', '');
+    all.classList.toggle('active', !state.fChannel);
+    menu.appendChild(all);
+    const items = [];
+    (opt.channels || []).forEach(v => {
+      const it = document.createElement('div');
+      it.className = 'st-menu-item ff-check';
+      it.textContent = ffShort(v);
+      if (v.length > FF_LABEL_MAX) it.title = v;
+      it.onclick = e => { e.stopPropagation(); toggleFunnelChannel(v); syncChecks(); };
+      items.push([it, v]);
+      menu.appendChild(it);
+    });
+    const syncChecks = () => {
+      const cur = new Set(fChannelKeys());
+      items.forEach(([it, v]) => it.classList.toggle('active', cur.has(v)));
+      all.classList.toggle('active', !cur.size);
+    };
+    syncChecks();
+  } else {
+    menu.appendChild(mk('Всі менеджери', ''));
+    (opt.managers || []).forEach(v => menu.appendChild(mk(v, v)));
+  }
   document.body.appendChild(menu);
   const r = anchor.getBoundingClientRect();
   menu.style.top = (r.bottom + 4) + 'px';
   menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - menu.offsetWidth - 8)) + 'px';
-  ffMenuEl = menu; ffAnchor = anchor;
+  ffMenuEl = menu; ffAnchor = anchor; ffMenuKind = kind;
   setTimeout(() => {
     document.addEventListener('click', ffMenuOutside, true);
     window.addEventListener('scroll', ffOnScroll, true);
@@ -1286,6 +1325,25 @@ function toggleFunnelInterest(key) {
   if (cur.has(key)) cur.delete(key); else cur.add(key);
   const keys = order.filter(k => cur.has(k));
   setFunnelFilter('fInterest', keys.length === order.length ? '' : keys.join(','));
+}
+// «Канал» — кілька одразу (з 14.12.2026): ключі через кому, бек сортує так само.
+function fChannelKeys() { return (state.fChannel || '').split(',').map(s => s.trim()).filter(Boolean); }
+function ffChannelLabel() {
+  const k = fChannelKeys();
+  if (!k.length) return 'Всі';
+  if (k.length === 1) return ffShort(k[0]);
+  return k.length <= 3 ? ffShort(k.join(' + ')) : `${ffShort(k[0])} + ще ${k.length - 1}`;
+}
+// Меню лишається відкритим — оновлюємо чіп і дані, не перемальовуючи рядок фільтрів
+let _ffChTimer = null;
+function toggleFunnelChannel(v) {
+  const cur = new Set(fChannelKeys());
+  if (cur.has(v)) cur.delete(v); else cur.add(v);
+  state.fChannel = [...cur].sort((a, b) => a.localeCompare(b, 'uk')).join(',');
+  saveStateToUrl();
+  if (ffAnchor) ffAnchor.firstChild.nodeValue = ffChannelLabel() + ' ▾', ffAnchor.classList.toggle('active', !!state.fChannel);
+  clearTimeout(_ffChTimer);
+  _ffChTimer = setTimeout(load, 500);
 }
 function resetFunnelFilters() {
   state.fMgr = ''; state.fInterest = ''; state.fChannel = '';
@@ -1676,7 +1734,7 @@ function setMgrView(v) {
   if (v === cur) return;
   const reload = (v === 'load') !== (cur === 'load');
   state.mgrView = v;
-  mgrSort = null;
+  mgrSort = null; mgrCell = null;
   saveStateToUrl();
   if (reload) load(); else render();
 }
@@ -1926,6 +1984,79 @@ function mgrNotesHTML(d, view, rows) {
   return notes.length ? `<div class="mgr-note">${notes.map(s => `<div>${s}</div>`).join('')}</div>` : '';
 }
 
+// «Втрати» → «Де втрачаємо лідів» (з 09.12.2026): програні ліди — етап × клас.
+// Етап — найдальший, до якого дійшла угода перед закриттям «не реалізовано»; клас — з картки.
+// Рахуємо тут, з leadsList (у ньому всі ліди когорти менеджера): ті самі ліди, що в таблиці
+// менеджерів, тож «Втрачено · Разом» == «Програно» в її рядку «Разом». Обрано менеджера — лише він.
+const MGR_LOST = 'Закрито та не реалізовано';
+const mgrIsLost = l => !l.isWon && l.currentStatus === MGR_LOST;
+const mgrClsOf = l => LOAD_CLASS[String(l.clientClass || '').trim()] || '-';
+const mgrStageOf = l => Math.max(0, Math.min(SHEET_STAGES.length - 1, Number(l.maxStage) || 0));
+const MGR_MX_CLS = [['A', 'Клас A'], ['B', 'Клас B'], ['C', 'Клас C'], ['-', 'Без класу']];
+let mgrCell = null;          // обрана клітинка: { s: етап | 'all', c: клас | 'all' }
+let mgrDrillDefSort = null;  // порядок відкритої розшифровки за замовчуванням (для кліку по заголовку)
+function mgrPicked(rows) {
+  return (state.managerFilter && rows.find(r => r.m.name === state.managerFilter)) || null;
+}
+function mgrScopeLeads(rows) {
+  const sel = mgrPicked(rows);
+  return (sel ? [sel] : rows).flatMap(({ m }) => (m.leadsList || []).map(l => ({ ...l, manager: m.name })));
+}
+const mgrClsName = c => c === 'all' ? 'усі класи' : c === '-' ? 'без класу' : 'клас ' + c;
+function mgrLossMatrixHTML(d, rows) {
+  const sel = mgrPicked(rows);
+  const base = {}, lost = {}, reach = {};   // reach[s][c] — дійшли до етапу s чи далі
+  for (const l of mgrScopeLeads(rows)) {
+    const c = mgrClsOf(l), mx = mgrStageOf(l);
+    base[c] = (base[c] || 0) + 1;
+    for (let s = 0; s <= mx; s++) { reach[s] = reach[s] || {}; reach[s][c] = (reach[s][c] || 0) + 1; }
+    if (mgrIsLost(l)) { lost[mx] = lost[mx] || {}; lost[mx][c] = (lost[mx][c] || 0) + 1; }
+  }
+  const cls = MGR_MX_CLS.filter(([c]) => base[c]);
+  const sumOf = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
+  const lostCls = c => Object.values(lost).reduce((a, o) => a + (o[c] || 0), 0);
+  const lostAll = Object.values(lost).reduce((a, o) => a + sumOf(o), 0);
+  const leadsAll = sumOf(base);
+  const head = `<div class="section-h"><h2>📉 Де втрачаємо лідів${sel ? ' · ' + esc(ffShort(sel.m.name)) : ''}</h2>
+    <span class="hint">число — скільки лідів закрили «не реалізовано» після етапу · клік — ці угоди нижче</span></div>`;
+  if (!lostAll) return head + `<div class="mgr-note" style="margin-top:0">Програних лідів серед вибраних немає.</div>`;
+  const on = (s, c) => mgrCell && mgrCell.s === s && mgrCell.c === c;
+  const cell = (n, s, c, tip, tail = '') => n
+    ? `<td class="num mgr-cell${on(s, c) ? ' on' : ''}" data-mx-s="${s}" data-mx-c="${c}" title="${esc(tip)}">${fmt(n)}${tail}</td>`
+    : `<td class="num">${mgrDash}</td>`;
+  const share = (n, b) => b ? ` <span class="mgr-of mgr-pc">${Math.round(n * 100 / b)}%</span>` : '';
+  // Етапи 1–6 завжди (форма воронки), «Нове» й «Аванс» — лише якщо там є програні
+  const stages = SHEET_STAGES.map((_, i) => i).filter(i => (i >= 1 && i <= 6) || sumOf(lost[i]));
+  let body = `<tr class="mgr-base"><td title="Ліди, створені у вибрані дні, за класом з картки угоди">Лідів</td>${
+    cls.map(([c]) => `<td class="num">${fmt(base[c])}</td>`).join('')}<td class="num">${fmt(leadsAll)}</td></tr>`;
+  body += `<tr class="pr-total"><td>Втрачено</td>${cls.map(([c, h]) => cell(lostCls(c), 'all', c,
+    `${h}: програно ${lostCls(c)} з ${base[c]} лідів`, share(lostCls(c), base[c]))).join('')}${
+    cell(lostAll, 'all', 'all', `Програно ${lostAll} з ${leadsAll} лідів`, share(lostAll, leadsAll))}</tr>`;
+  for (const i of stages) {
+    const st = SHEET_STAGES[i], L = lost[i] || {}, R = reach[i] || {};
+    const tip = (n, r, who) => `${who}: дійшли до «${st}» — ${r}, з них закрили тут ${n} (${r ? Math.round(n * 100 / r) : 0}%)`;
+    body += `<tr><td>${esc(st)}</td>${cls.map(([c, h]) => cell(L[c] || 0, i, c, tip(L[c] || 0, R[c] || 0, h))).join('')}${
+      cell(sumOf(L), i, 'all', tip(sumOf(L), sumOf(R), 'Усі класи'))}</tr>`;
+  }
+  return head + `<div class="mgr-wrap"><table class="mgr-table mgr-score mgr-mx"><thead><tr><th>Закрито після етапу</th>${
+    cls.map(([, h]) => `<th>${h}</th>`).join('')}<th>Разом</th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+// Розшифровка клітинки: програні цього етапу й класу (найдорожчі першими)
+function mgrCellDrillHTML(d, rows) {
+  const sel = mgrPicked(rows), { s, c } = mgrCell;
+  const list = mgrScopeLeads(rows).filter(l => mgrIsLost(l)
+    && (s === 'all' || mgrStageOf(l) === s) && (c === 'all' || mgrClsOf(l) === c));
+  const cols = [['id', '#'], ['name', 'Угода'],
+    ...(sel ? [] : [['manager', 'Менеджер']]),
+    ...(c === 'all' ? [['clientClass', 'Клас']] : []),
+    ...(s === 'all' ? [['maxStage', 'Закрито після етапу']] : []),
+    ['reason', 'Причина відмови'], ['budget', 'Бюджет, $'], ['createdDate', 'Створено'], ['changeDate', 'Остання зміна']];
+  const where = s === 'all' ? 'усі етапи' : `після «${esc(SHEET_STAGES[s])}»`;
+  const who = sel ? esc(ffShort(sel.m.name)) : 'усі менеджери';
+  return mgrDrillTableHTML(d, list, cols, ['budget', 'desc'], 'Програних тут немає.',
+    `Програні · ${where} · ${mgrClsName(c)} · ${who}`);
+}
+
 // Розшифровка менеджера — своя в кожної лінзи: що показати, порядок і колонки
 const MGR_DRILL = {
   '': { what: 'Продажі', hint: 'його продажі нижче', list: m => m.salesList, sort: ['saleDate', 'desc'],
@@ -1934,7 +2065,7 @@ const MGR_DRILL = {
   leads: { what: 'Ліди', hint: 'його ліди нижче', list: m => m.leadsList, sort: ['createdDate', 'desc'],
     cols: [['id', '#'], ['name', 'Угода'], ['createdDate', 'Створено'], ['currentStatus', 'Статус зараз'], ['changeDate', 'Остання зміна'], ['budget', 'Бюджет, $'], ['clientClass', 'Клас'], ['channel', 'Канал']],
     empty: 'Нових лідів у вибрані дні немає.' },
-  loss: { what: 'Програні, відкладені й без руху', hint: 'його програні, відкладені й угоди без руху нижче',
+  loss: { what: 'Програні, відкладені й без руху', hint: 'його програні, відкладені й угоди без руху нижче, а «Де втрачаємо лідів» — лише по ньому',
     list: m => m.leadsList.filter(l => l.reason || l.stale || l.currentStatus === 'Відкладене'), sort: ['changeDate', 'desc'],
     cols: [['id', '#'], ['name', 'Угода'], ['createdDate', 'Створено'], ['currentStatus', 'Статус зараз'], ['maxStage', 'Найдальший етап'], ['reason', 'Причина відмови'], ['changeDate', 'Остання зміна'], ['budget', 'Бюджет, $']],
     empty: 'Програних, відкладених і угод без руху немає.' },
@@ -1962,6 +2093,7 @@ function mgrDrillCell(l, col, d) {
     case 'id': return `<td class="num"><a class="tlink" href="https://solar.planfix.ua/task/${encodeURIComponent(l.id)}" target="_blank" rel="noopener">${esc(l.id)}</a></td>`;
     case 'budget': return `<td class="num" style="white-space:nowrap">${l.budget ? fmt(l.budget) : '—'}</td>`;
     case 'maxStage': return `<td>${esc(SHEET_STAGES[l.maxStage] || '—')}</td>`;
+    case 'manager': return `<td title="${esc(l.manager || '')}">${esc(ffShort(l.manager || '') || '—')}</td>`;
     case 'reason': return `<td title="${esc(l.reasonFull || '')}">${esc(l.reason || '—')}</td>`;
     case 'handoverAt': return `<td style="white-space:nowrap">${esc(mgrWhen(l.handoverAt))}</td>`;
     case 'callMin': return `<td style="white-space:nowrap">${
@@ -1970,22 +2102,27 @@ function mgrDrillCell(l, col, d) {
       : l.callState === 'pending' ? '<span class="mgr-of">ще ні, минуло менше доби</span>'
       : '<span class="mgr-of">нема номера</span>'}</td>`;
     case 'currentStatus': return `<td${l.stale ? ` class="mgr-bad" title="Задачу в Planfix не змінювали понад ${d.staleDays} днів"` : ''}>${esc(l.currentStatus || '—')}</td>`;
-    case 'createdDate': case 'saleDate': case 'changeDate': return `<td style="white-space:nowrap">${esc(l[col] || '—')}</td>`;
+    // дата без часу: «Дата зміни» Planfix приходить з часом (київський як Z)
+    case 'createdDate': case 'saleDate': case 'changeDate': return `<td style="white-space:nowrap">${esc(String(l[col] || '—').slice(0, 10))}</td>`;
     default: return `<td>${esc(l[col] || '—')}</td>`;
   }
 }
+function mgrDrillTableHTML(d, items, cols, defSort, empty, title) {
+  mgrDrillDefSort = defSort;
+  const [col, dir] = mgrSort || defSort;
+  const list = mgrSorted(items || [], col, dir);
+  const arrow = c => c === col ? (dir === 'asc' ? ' ↑' : ' ↓') : '';
+  const head = cols.map(([c, n]) => `<th class="sortable${c === col ? ' sorted' : ''}" data-mcol="${c}" style="white-space:nowrap">${n}${arrow(c)}</th>`).join('');
+  const body = list.length
+    ? list.map(l => `<tr>${cols.map(([c]) => mgrDrillCell(l, c, d)).join('')}</tr>`).join('')
+    : `<tr><td colspan="${cols.length}" class="muted" style="text-align:center;padding:14px">${empty}</td></tr>`;
+  return `<div id="managerLeads" class="section-h"><h2>📋 ${title} (${fmt(list.length)})</h2>
+    <span class="hint">клік по заголовку — сортування, по # — відкрити в Planfix <a href="#" id="clearManagerFilter" style="color:var(--accent);text-decoration:none;margin-left:8px">× скинути</a></span></div>
+    <div class="mgr-wrap"><table class="tasks-table" style="min-width:${cols.length > 6 ? 860 : 620}px"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
 function mgrDrillHTML(d, m, view) {
   const cfg = MGR_DRILL[view] || MGR_DRILL[''];
-  const [col, dir] = mgrSort || cfg.sort;
-  const list = mgrSorted(cfg.list(m) || [], col, dir);
-  const arrow = c => c === col ? (dir === 'asc' ? ' ↑' : ' ↓') : '';
-  const head = cfg.cols.map(([c, n]) => `<th class="sortable${c === col ? ' sorted' : ''}" data-mcol="${c}" style="white-space:nowrap">${n}${arrow(c)}</th>`).join('');
-  const body = list.length
-    ? list.map(l => `<tr>${cfg.cols.map(([c]) => mgrDrillCell(l, c, d)).join('')}</tr>`).join('')
-    : `<tr><td colspan="${cfg.cols.length}" class="muted" style="text-align:center;padding:14px">${cfg.empty}</td></tr>`;
-  return `<div id="managerLeads" class="section-h"><h2>📋 ${cfg.what} · ${esc(ffShort(m.name))} (${fmt(list.length)})</h2>
-    <span class="hint">клік по заголовку — сортування, по # — відкрити в Planfix <a href="#" id="clearManagerFilter" style="color:var(--accent);text-decoration:none;margin-left:8px">× скинути</a></span></div>
-    <div class="mgr-wrap"><table class="tasks-table" style="min-width:${cfg.cols.length > 6 ? 860 : 620}px"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  return mgrDrillTableHTML(d, cfg.list(m), cfg.cols, cfg.sort, cfg.empty, `${cfg.what} · ${esc(ffShort(m.name))}`);
 }
 function renderManagersReport(d) {
   const view = state.mgrView || '';
@@ -2004,10 +2141,12 @@ function renderManagersReport(d) {
   if (!rows.length) {
     return html + `<div class="empty">${cohort ? 'Нових лідів у вибрані дні немає.' : 'У вибрані дні немає ні продажів, ні нових лідів.'}</div>`;
   }
+  if (view === 'loss') html += mgrLossMatrixHTML(d, rows);
   html += `<div class="section-h"><h2>👥 ${MGR_TITLE[view]}</h2><span class="hint">клік по менеджеру — ${MGR_DRILL[view].hint}</span></div>`;
   html += mgrTableHTML(d, view, rows) + mgrNotesHTML(d, view, rows);
-  const sel = state.managerFilter && rows.find(r => r.m.name === state.managerFilter);
-  if (sel) html += mgrDrillHTML(d, sel.m, view);
+  const sel = mgrPicked(rows);
+  if (view === 'loss' && mgrCell) html += mgrCellDrillHTML(d, rows);
+  else if (sel) html += mgrDrillHTML(d, sel.m, view);
   return html;
 }
 
@@ -3243,12 +3382,21 @@ function attachManagerDrilldown(d) {
     });
   });
   const clr = document.getElementById('clearManagerFilter');
-  if (clr) clr.addEventListener('click', e => { e.preventDefault(); state.managerFilter = null; render(); });
+  if (clr) clr.addEventListener('click', e => { e.preventDefault(); state.managerFilter = null; mgrCell = null; mgrSort = null; render(); });
+  // «Де втрачаємо лідів»: клік по числу — ці програні угоди нижче; повторний — сховати
+  document.querySelectorAll('#content td.mgr-cell[data-mx-s]').forEach(td => td.addEventListener('click', () => {
+    const s = td.dataset.mxS === 'all' ? 'all' : Number(td.dataset.mxS), c = td.dataset.mxC;
+    mgrCell = mgrCell && mgrCell.s === s && mgrCell.c === c ? null : { s, c };
+    mgrSort = null;
+    render();
+    const el = document.getElementById('managerLeads');
+    if (mgrCell && el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
   attachDrillSort();
   // Розшифровка лінз «Продажі / Ліди / Втрати / Швидкість»: сортування за колонкою
   document.querySelectorAll('#content th.sortable[data-mcol]').forEach(th => th.addEventListener('click', () => {
     const cfg = MGR_DRILL[state.mgrView || ''] || MGR_DRILL[''];
-    const [col, dir] = mgrSort || cfg.sort;
+    const [col, dir] = mgrSort || mgrDrillDefSort || cfg.sort;
     const c = th.dataset.mcol;
     mgrSort = c === col ? [c, dir === 'asc' ? 'desc' : 'asc'] : [c, 'desc'];
     render();

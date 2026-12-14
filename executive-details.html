@@ -134,6 +134,7 @@ table.t .neg{color:var(--red)}
     <span class="lbl">Період</span>
     <input type="text" id="dateRange" class="date-range-input" readonly>
     <span class="group" id="periodGroup">
+      <span class="chip" data-preset="today">Сьогодні</span>
       <span class="chip" data-preset="month">Цей місяць</span>
       <span class="chip" data-preset="quarter">Квартал</span>
       <span class="chip" data-preset="year">Рік</span>
@@ -310,7 +311,8 @@ function setPreset(p) {
   state.preset = p;
   const now = new Date(), y = now.getFullYear(), m = now.getMonth();
   let from, to = now;
-  if (p === 'month') from = new Date(y, m, 1);
+  if (p === 'today') from = now;
+  else if (p === 'month') from = new Date(y, m, 1);
   else if (p === 'quarter') { const q = Math.floor(m/3); from = new Date(y, q*3, 1); }
   else if (p === 'year') from = new Date(y, 0, 1);
   state.from = _iso(from); state.to = _iso(to);
