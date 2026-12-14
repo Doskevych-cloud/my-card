@@ -29,6 +29,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 /* Sub-tabs */
 .sub-tabs{display:inline-flex;gap:2px;padding:3px;background:var(--bg2);border:1px solid var(--border);border-radius:9px;margin-bottom:14px;margin-left:8px}
 .sub-tabs .stab{padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;background:transparent;border:none;font-family:inherit}
+.sub-tabs a.stab{text-decoration:none;display:inline-block}
 .sub-tabs .stab:hover{color:var(--text)}
 .sub-tabs .stab.active{background:var(--accent-bg);color:var(--accent)}
 
@@ -396,6 +397,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
     </div>
     <div class="sub-tabs" id="subTabs">
       <button class="stab active" data-rep="funnel" data-perm="reports_funnel">🎯 Воронка</button>
+      <a class="stab" id="lfLink" href="/leads-flow" data-perm="reports_funnel">🧭 Рух лідів</a>
       <button class="stab" data-rep="channels" data-perm="reports_channels">🌐 Канали</button>
       <button class="stab" data-rep="managers" data-perm="reports_managers">👥 Менеджери</button>
       <button class="stab" data-rep="dynamics" data-perm="reports_dynamics">📈 Динаміка</button>
@@ -1154,16 +1156,20 @@ function attachEvents() {
     c.addEventListener('click', () => setMode(c.dataset.mode));
   });
   document.getElementById('btnRefresh').addEventListener('click', () => load(true));
-  document.querySelectorAll('#subTabs .stab').forEach(t => {
+  document.querySelectorAll('#subTabs .stab[data-rep]').forEach(t => {
     t.addEventListener('click', () => {
       state.report = t.dataset.rep || 'funnel';
-      document.querySelectorAll('#subTabs .stab').forEach(x => x.classList.toggle('active', x === t));
+      document.querySelectorAll('#subTabs .stab[data-rep]').forEach(x => x.classList.toggle('active', x === t));
       syncModeGroupsVisibility();
       saveStateToUrl(); load();
     });
   });
+  // «Рух лідів» — окрема сторінка (leads-flow.html): посилання несе період і тип клієнта
+  const lf = document.getElementById('lfLink');
+  const lfHref = () => { lf.href = `/leads-flow#from=${state.from}&to=${state.to}` + (state.clientType ? `&ct=${state.clientType}` : ''); };
+  ['pointerdown', 'focus', 'mouseenter'].forEach(ev => lf.addEventListener(ev, lfHref));
   // Initial sync of sub-tab + mode-group visibility
-  document.querySelectorAll('#subTabs .stab').forEach(t =>
+  document.querySelectorAll('#subTabs .stab[data-rep]').forEach(t =>
     t.classList.toggle('active', t.dataset.rep === state.report)
   );
   syncModeGroupsVisibility();

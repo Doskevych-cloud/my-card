@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Рух лідів</title>
+<script>
+  try { document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || 'light'); } catch(e){ document.documentElement.setAttribute('data-theme','light'); }
+</script>
+<script src="auth.js?v=20261022b"></script>
+<script src="header.js?v=20261022"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" integrity="sha384-RkASv+6KfBMW9eknReJIJ6b3UnjKOKC5bOUaNgIY778NFbQ8MtWq9Lr/khUgqtTt" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" integrity="sha384-5JqMv4L/Xa0hfvtF06qboNdhvuYXUku9ZrhZh3bSk8VXF0A/RuSLHpLsSV9Zqhl6" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/uk.js" integrity="sha384-HG+M/dqt+UQSFlJ+nBWGfRQV14nMLazc9UDtv6FbGVgyS4K1DwWWXAv3qWyzPSWw" crossorigin="anonymous"></script>
+<script src="date-range.js?v=20260522"></script>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="base.css?v=20260712">
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:13px;line-height:1.5}
+.wrap{margin:0 auto;padding:14px 16px}
+
+/* Вкладки — як у reports.html: сторінка — вкладка модуля «Звіти», тут вони посилання (список тримати разом з reports.html) */
+.page-tabs{display:inline-flex;gap:4px;padding:4px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;margin-bottom:10px}
+.ptab{display:inline-flex;align-items:center;gap:5px;padding:8px 16px;border-radius:7px;font-size:13px;font-weight:600;color:var(--text2);text-decoration:none;transition:background .15s,color .15s;white-space:nowrap;cursor:pointer;border:none;background:transparent;font-family:inherit}
+.sub-tabs{display:inline-flex;gap:2px;padding:3px;background:var(--bg2);border:1px solid var(--border);border-radius:9px;margin-bottom:14px;margin-left:8px}
+.sub-tabs .stab{padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;background:transparent;border:none;font-family:inherit;text-decoration:none;display:inline-block}
+.sub-tabs .stab:hover{color:var(--text)}
+.sub-tabs .stab.active{background:var(--accent-bg);color:var(--accent)}
+
+/* Тулбар — канон reports.html */
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:10px}
+.toolbar .lbl{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.toolbar .chip{padding:7px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;color:var(--text2);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;user-select:none;display:inline-flex;align-items:center;gap:6px;font-family:inherit}
+.toolbar .chip:hover{background:var(--bg3);color:var(--text)}
+.toolbar .chip.active{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+.toolbar .group .chip{border:none;background:transparent;padding:5px 10px;border-radius:6px}
+.toolbar .group .chip.active{background:var(--accent-bg);color:var(--accent)}
+.toolbar .spacer{flex:1}
+
+.section-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:18px 0 10px;padding:0 2px}
+.section-h h2{font-size:14px;font-weight:700;color:var(--text);margin:0}
+.section-h .hint{font-size:11px;color:var(--text3)}
+.loading,.empty,.error-box{padding:40px 20px;text-align:center;color:var(--text2);background:var(--surface2);border:1px solid var(--border);border-radius:12px}
+.error-box{border-color:var(--red);color:var(--red);background:var(--red-bg)}
+
+/* Канали — ті самі кольори, що на «Воронці» (reports.html, DC_CH_KEYS): колір іде за каналом, а не за місцем */
+.lf{--ch0:#338ced;--ch1:#e76624;--ch2:#00a888;--ch3:#d28e05;--ch4:#e24d8b;--ch5:#0aac23;--ch6:#8a8e96;--ch7:#4a4d54;--chA:#c9cbd1}
+[data-theme="light"] .lf{--ch0:#257de0;--ch1:#f47230;--ch2:#00b894;--ch3:#f2a600;--ch4:#ee7fac;--ch5:#008a17;--ch6:#86868b;--ch7:#b8b8bd;--chA:#3a3b40}
+
+.lf-sum{font-size:13px;color:var(--text2);margin:4px 2px 0;line-height:1.6}
+.lf-sum b{color:var(--text);font-weight:700;font-variant-numeric:tabular-nums}
+.lf-sum .note{color:var(--text3)}
+
+/* «Як рухаються ліди»: стрічка каналу через 8 етапів */
+.lf-box{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:6px 14px 4px;margin-bottom:18px}
+.lf-chart{position:relative;--lw:200px;--rw:126px}
+.lf-row{position:relative;z-index:1;display:grid;grid-template-columns:var(--lw) minmax(0,1fr) var(--rw);align-items:center;border-bottom:1px solid var(--border)}
+.lf-row:last-child{border-bottom:none}
+.lf-row.lf-head{height:34px}
+.lf-head .lf-plot{position:relative;height:34px;cursor:default}
+.lf-st{position:absolute;bottom:7px;transform:translateX(-50%);font-size:11px;font-weight:600;color:var(--text3);white-space:nowrap}
+.lf-lbl{display:flex;align-items:center;gap:9px;min-width:0;padding:6px 10px 6px 2px}
+.lf-lbl > i{width:10px;height:10px;border-radius:3px;flex:none}
+.lf-lbl .tx{min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.lf-lbl .nm{font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lf-lbl .n{font-size:11px;color:var(--text3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lf-row.all .lf-lbl .nm{font-weight:700}
+.lf-plot{height:56px;cursor:pointer;min-width:0}
+.lf-plot svg{display:block;width:100%;height:100%}
+.lf-plot .band{opacity:.3;transition:opacity .12s}
+[data-theme="dark"] .lf-plot .band{opacity:.4}
+.lf-row:hover .lf-plot .band{opacity:.5}
+.lf-val{padding:0 2px 0 12px;font-size:11.5px;color:var(--text3);text-align:right;line-height:1.4;font-variant-numeric:tabular-nums}
+.lf-val span{display:block;white-space:nowrap}
+.lf-val b{color:var(--text);font-weight:700}
+.lf-val.few b{color:var(--text3);font-weight:600}
+.lf-hl{position:absolute;top:0;bottom:0;width:34px;margin-left:-17px;background:color-mix(in srgb,var(--text) 7%,transparent);border-radius:6px;display:none;z-index:0;pointer-events:none}
+.lf-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 2px;flex-wrap:wrap}
+.lf-top .hint{font-size:11px;color:var(--text3)}
+.lf-lens{display:inline-flex;gap:2px;padding:3px;background:var(--bg2);border:1px solid var(--border);border-radius:8px}
+.lf-lens .chip{padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;color:var(--text2);cursor:pointer;user-select:none}
+.lf-lens .chip:hover{color:var(--text)}
+.lf-lens .chip.active{background:var(--accent-bg);color:var(--accent)}
+
+/* Підказка етапу — біля курсора, лише миша */
+.lf-tip{position:absolute;z-index:5;display:none;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:8px 11px;font-size:11.5px;line-height:1.5;color:var(--text2);min-width:180px;max-width:290px}
+.lf-tip .t{color:var(--text);font-weight:600;margin-bottom:2px}
+.lf-tip .big{color:var(--text)}
+.lf-tip .big b{font-weight:700;font-variant-numeric:tabular-nums}
+.lf-tip .m{color:var(--text3)}
+.lf-tip .s{margin-top:6px;color:var(--text2)}
+.lf-tip .r{display:flex;gap:7px;white-space:nowrap}
+.lf-tip .r b{color:var(--text);font-weight:700;font-variant-numeric:tabular-nums;min-width:22px;text-align:right}
+.lf-tip .h{color:var(--text3);margin-top:6px}
+
+/* «Де випадають ліди»: воронка зверху вниз, вибулі на кожному етапі відгалужуються праворуч */
+.fn-box{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 16px 10px;margin-bottom:18px}
+.fn-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.fn-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg2);font-size:11.5px;font-weight:600;color:var(--text2);cursor:pointer;user-select:none;white-space:nowrap}
+.fn-chip:hover{color:var(--text)}
+.fn-chip.active{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+.fn-chip i{width:9px;height:9px;border-radius:3px;flex:none}
+.fn-chip b{font-weight:600;color:var(--text3);font-variant-numeric:tabular-nums}
+.fn-chip.active b{color:inherit}
+.fn{position:relative}
+.fn svg{position:absolute;left:0;top:0;display:block}
+.fn .fn-node{fill:var(--text2)}
+.fn .fn-s{opacity:.72;cursor:pointer;transition:opacity .12s}
+.fn .fn-s.sep{stroke:var(--surface2);stroke-width:.8px}
+.fn .fn-s.dim{opacity:.1}
+.fn-st{position:absolute;left:0;transform:translateY(-50%);line-height:1.3;white-space:nowrap;overflow:hidden}
+.fn-st b{display:block;font-size:12px;font-weight:600;color:var(--text)}
+.fn-st span{font-size:11px;color:var(--text3);font-variant-numeric:tabular-nums}
+.fn-st em{font-style:normal;font-weight:700;color:var(--text2)}
+.fn-st.won em{color:var(--green)}
+.fn-ex{position:absolute;right:0;transform:translateY(-50%);padding:2px 6px;border-radius:6px;font-size:12px;line-height:1.4;color:var(--text3);cursor:pointer}
+.fn-ex:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+.fn-ex .l1{color:var(--text2)}
+.fn-ex .l1 b{color:var(--text);font-weight:700;font-variant-numeric:tabular-nums}
+.fn-ex .l1 span{color:var(--text3)}
+.fn-ex .l2{font-size:11.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fn-ex .l2 b{font-weight:600;color:var(--text2);font-variant-numeric:tabular-nums}
+.fn-note{font-size:11.5px;color:var(--text3);margin-top:8px;line-height:1.5}
+@media (max-width:720px){ .fn-box{padding:10px 10px 8px} .fn-chip{padding:4px 8px;font-size:11px} .fn-ex{font-size:11.5px} .fn-ex .l2{font-size:11px} .fn-st b{font-size:11.5px} .fn-st span{font-size:10.5px} }
+
+/* «Чим закінчились»: кожен лід — рівно в одній колонці, рядок = 100% */
+.lf-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface2);margin-bottom:6px}
+.lf-tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;min-width:960px}
+.lf-tbl th{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;font-weight:700;background:var(--surface);padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border)}
+.lf-tbl tr.g th{text-align:center;padding-bottom:3px}
+.lf-tbl th.nm,.lf-tbl td.nm{text-align:left}
+.lf-tbl th[title]{cursor:help}
+.lf-tbl td{padding:8px 10px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border);color:var(--text2);position:relative}
+.lf-tbl tr:last-child td{border-bottom:none}
+.lf-tbl td.nm{font-weight:600;color:var(--text);max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.lf-tbl td.nm i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+.lf-tbl tr.all td.nm{font-weight:700}
+.lf-tbl .bl{border-left:1px solid var(--border)}
+.lf-tbl td.c{cursor:pointer}
+.lf-tbl td.c:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+.lf-tbl td.c.sel{background:var(--accent-bg)}
+.lf-tbl td.c b{color:var(--text);font-weight:700}
+.lf-tbl td.c span{color:var(--text3);font-size:11px;margin-left:5px}
+.lf-tbl td.c i{position:absolute;right:10px;bottom:5px;height:3px;border-radius:2px;opacity:.8}
+.lf-tbl td.z{color:var(--text3)}
+.lf-note{font-size:11.5px;color:var(--text3);margin:6px 2px 18px;line-height:1.55}
+
+/* Список лідів (клік по етапу чи клітинці) */
+.lf-leads{width:100%;border-collapse:collapse;font-size:12.5px;min-width:780px}
+.lf-leads th{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;font-weight:700;background:var(--surface);padding:7px 10px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--border)}
+.lf-leads td{padding:7px 10px;border-bottom:1px solid var(--border);color:var(--text2);text-align:left;white-space:nowrap}
+.lf-leads tr:last-child td{border-bottom:none}
+.lf-leads td.nmc{max-width:360px;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.lf-leads a{color:var(--accent);text-decoration:none}
+.lf-leads a:hover{text-decoration:underline}
+.lf-close{font-size:12px;color:var(--text3);text-decoration:none;cursor:pointer;white-space:nowrap}
+.lf-close:hover{color:var(--accent)}
+.lf-dsub{font-size:12px;color:var(--text3);margin:-4px 2px 8px}
+.lf-dsub b{color:var(--text2);font-weight:700}
+
+/* Довідка — шаблон top_products.html / reports.html */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:1000;padding:20px}
+.modal-backdrop.open{display:flex}
+.modal{position:relative;background:var(--surface2);border:1px solid var(--border);border-radius:14px;max-width:640px;width:100%;max-height:85vh;overflow-y:auto;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.modal h2{font-size:16px;font-weight:800;color:var(--text);margin-bottom:8px;padding-right:28px}
+.modal h3{font-size:13px;font-weight:700;color:var(--accent);margin:16px 0 5px}
+.modal p{font-size:12.5px;color:var(--text2);line-height:1.6;margin:4px 0}
+.modal ul{margin:5px 0 5px 6px;list-style:none;padding:0}
+.modal li{font-size:12.5px;color:var(--text2);line-height:1.55;margin:5px 0;padding-left:16px;position:relative}
+.modal li::before{content:'·';position:absolute;left:4px;color:var(--text3);font-weight:800}
+.modal b{color:var(--text);font-weight:700}
+.modal .close{position:absolute;top:16px;right:18px;cursor:pointer;color:var(--text3);font-size:18px;line-height:1;border:none;background:none;padding:4px}
+.modal .close:hover{color:var(--text)}
+
+@media (max-width:720px){
+  .wrap{padding:12px}
+  .page-tabs,.sub-tabs{display:flex;flex-wrap:wrap;gap:3px;padding:3px;max-width:100%}
+  .sub-tabs{margin-left:0}
+  .ptab,.stab{padding:6px 10px;font-size:11.5px;flex:0 0 auto}
+  .toolbar{padding:8px;gap:6px}
+  .toolbar .date-range-input{flex:1 1 100%;min-width:0;font-size:12px;padding:6px 8px}
+  .toolbar .lbl,.toolbar .sep,.toolbar .spacer{display:none}
+  .toolbar .chip{padding:6px 10px;font-size:11px}
+  .toolbar .group{padding:3px;gap:2px}
+  .toolbar .group .chip{padding:5px 8px;font-size:11px}
+  .section-h{flex-direction:column;align-items:flex-start;gap:4px}
+  .lf-box{padding:4px 10px 2px}
+  .lf-chart{--lw:0px;--rw:0px}
+  .lf-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lbl val" "plot plot"}
+  .lf-row.lf-head{grid-template-columns:minmax(0,1fr);grid-template-areas:"plot";height:30px}
+  .lf-head .lf-lbl,.lf-head .lf-val{display:none}
+  .lf-head .lf-plot{height:30px}
+  .lf-st{font-size:10px;bottom:6px}
+  .lf-lbl{grid-area:lbl;padding:8px 0 0}
+  .lf-lbl .tx{flex-direction:row;align-items:baseline;gap:6px}
+  .lf-val{grid-area:val;padding:8px 0 0 8px;font-size:11px}
+  .lf-val span{display:inline}
+  .lf-val span + span::before{content:' · '}
+  .lf-plot{grid-area:plot;height:42px}
+  .lf-hl{width:26px;margin-left:-13px}
+  .lf-tbl th:first-child,.lf-tbl td:first-child,.lf-leads th:first-child,.lf-leads td:first-child{position:sticky;left:0;z-index:1;background:var(--surface2)}
+  .lf-tbl th:first-child,.lf-leads th:first-child{background:var(--surface)}
+}
+@media (max-width:360px){ .lf-st{font-size:9px} }
+/* Підписи етапів не влазять в один рядок (вузька стрічка) — через один вище (fitStageLabels) */
+.lf-chart .lf-row.lf-head.stg,.lf-chart .lf-head.stg .lf-plot{height:46px}
+.lf-chart .lf-head.stg .lf-st:nth-child(even){bottom:22px}
+</style>
+</head>
+<body>
+<div id="appHeader"></div>
+
+<div class="wrap lf">
+  <div>
+    <div class="page-tabs" role="tablist">
+      <a class="ptab active" href="/reports">📈 Продажі</a>
+    </div>
+    <div class="sub-tabs" id="subTabs">
+      <a class="stab" data-rep="funnel" data-perm="reports_funnel" href="/reports">🎯 Воронка</a>
+      <a class="stab active" href="/leads-flow" data-perm="reports_funnel">🧭 Рух лідів</a>
+      <a class="stab" data-rep="channels" data-perm="reports_channels" href="/reports#rep=channels">🌐 Канали</a>
+      <a class="stab" data-rep="managers" data-perm="reports_managers" href="/reports#rep=managers">👥 Менеджери</a>
+      <a class="stab" data-rep="dynamics" data-perm="reports_dynamics" href="/reports#rep=dynamics">📈 Динаміка</a>
+      <a class="stab" data-rep="abc" data-perm="reports_abc" href="/reports#rep=abc">🏷️ ABC</a>
+      <a class="stab" data-rep="cycle" data-perm="reports_cycle" href="/reports#rep=cycle">⏱️ Цикл</a>
+      <a class="stab" data-rep="advance" data-perm="reports_advance" href="/reports#rep=advance">🤝 Підписані</a>
+      <a class="stab" data-rep="stagetime" data-perm="reports_stagetime" href="/reports#rep=stagetime">⏳ Етапи</a>
+      <a class="stab" data-rep="marketing" data-perm="reports_marketing" href="/reports#rep=marketing">💸 Маркетинг</a>
+      <a class="stab" data-rep="response" data-perm="reports_response" href="/reports#rep=response">📞 Кваліфікація лідів</a>
+      <a class="stab" data-rep="backoffice" data-perm="reports_backoffice" href="/reports#rep=backoffice">🗂️ Бек-офіс</a>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <span class="lbl">Ліди створені</span>
+    <input type="text" id="dateRange" class="date-range-input" readonly>
+    <span class="group" id="presetGroup">
+      <span class="chip" data-preset="month">Цей місяць</span>
+      <span class="chip" data-preset="prev">Минулий</span>
+      <span class="chip" data-preset="m3">3 міс</span>
+      <span class="chip" data-preset="m6">6 міс</span>
+      <span class="chip" data-preset="year">Рік</span>
+    </span>
+    <span class="sep"></span>
+    <span class="lbl">Клієнти</span>
+    <span class="group" id="ctGroup">
+      <span class="chip active" data-ct="">Всі</span>
+      <span class="chip" data-ct="private">Приватні</span>
+      <span class="chip" data-ct="business">Бізнес</span>
+    </span>
+    <span class="spacer"></span>
+    <span class="chip" id="btnHelp">❓ Як працює</span>
+  </div>
+
+  <div id="content"><div class="loading">Завантаження…</div></div>
+</div>
+
+<div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal">
+    <button class="close" type="button" aria-label="Закрити" id="helpClose">✕</button>
+    <h2 id="helpTitle">Рух лідів по каналах — як працює</h2>
+    <p>Беремо ліди, створені у вибрані дні (як режим «Когорта» на «Воронці»), і дивимось, як далеко кожен дійшов по етапах і чим закінчився. Канал — поточний «Канал реклами» угоди, кольори — як на «Воронці».</p>
+    <h3>Де випадають ліди</h3>
+    <ul>
+      <li>Воронка зверху вниз: ширина смуги на етапі — скільки лідів до нього дійшло, кольори — канали.</li>
+      <li><b>На кожному етапі праворуч відгалужуються ті, хто на ньому вибув</b>: закрито з відмовою або «Відкладене». Підпис — скільки вибуло, яка це частка тих, хто дійшов до етапу, і причини.</li>
+      <li>Коротка смужка вниз, що тане, — ліди, які ще в роботі на цьому етапі: вони не вибули, просто ще не пішли далі.</li>
+      <li>Клік по каналу (вгорі або на смузі) — цифри лише цього каналу, решта бліднуть; ще клік — усі канали. Клік по вибулих — хто зупинився на цьому етапі, списком.</li>
+    </ul>
+    <h3>Як рухаються ліди по каналах</h3>
+    <ul>
+      <li>Стрічка каналу проходить 8 етапів «Продажів станцій». Її товщина на етапі — частка лідів каналу, що дійшли до нього (були на ньому або пішли далі; перескочений етап теж рахується).</li>
+      <li><b>Де стрічка різко звужується — там ліди випадають.</b> Праворуч — скільки стали цільовими і скільки дійшли до авансу.</li>
+      <li>Перемикач «у лідах»: товщина — кількість лідів (у всіх каналах одна шкала, найбільший — на всю висоту; «Усі канали» — у своїй), видно, який канал дає обсяг і звідки реально приходять аванси.</li>
+      <li>Наведи на етап — скільки дійшло, скільки з попереднього етапу і чим закінчились ті, хто на ньому зупинився. Клік — ці ліди списком.</li>
+    </ul>
+    <h3>Чим закінчились</h3>
+    <ul>
+      <li>Кожен лід — рівно в одній колонці, рядок у сумі — 100% лідів каналу.</li>
+      <li><b>Аванс</b> — угода дійшла до «Аванс отримано» або «Успішно реалізовано».</li>
+      <li><b>Ще не закрито</b> — угода відкрита: в роботі на якомусь етапі або «Відкладене».</li>
+      <li><b>Відмова</b> — «Закрито та не реалізовано». Причина — з підзадачі «Отказ» (поле «Причина відмови»). Сміття — як у «Кваліфікації лідів»: дублі, спам, не залишали заявку, недійсний номер. Немає інтересу — ще «продукт не вирішує потребу» і «після війни». Інше — «інше», «не узгодили ТЗ», «наша завантаженість» і відмови без причини.</li>
+      <li>Клік по клітинці — ці ліди списком.</li>
+    </ul>
+    <h3>Нюанси</h3>
+    <ul>
+      <li>Свіжі ліди ще рухаються: за поточний місяць більшість «ще не закрито», відсотки зростуть. Для висновків беріть період, що закінчився місяць-два тому.</li>
+      <li>Канал, з якого за період менше 10 лідів, іде в «Інші канали». Відсоток каналу з кількома десятками лідів випадковий — дивіться на кількість біля назви.</li>
+      <li>Причини відмов за травень–липень 2026 в ERP не завантажені — такі відмови в «Інше».</li>
+      <li>Тестові заявки, видалені угоди й угоди не з процесу «Продажі станцій» не рахуються — як на «Воронці».</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+'use strict';
+const VW = 1000, VH = 56, PAD = 46, NW = 7, MAXH = 42;   // геометрія стрічки (одиниці viewBox)
+const TOUCH = matchMedia('(hover: none)').matches;   // телефон: підказки біля курсора нема, лише натискання
+const MIN_ROW = 10;   // канал з меншою кількістю лідів за період — у «Інші канали»
+const FEW = 20;       // менше — відсоток каналу сірим (випадковий)
+// Ті самі слоти, що DC_CH_KEYS у reports.html: колір закріплений за каналом
+const CH_KEYS = [['google'], ['facebook'], ['organic'], ['repeat'], ['sarafan'], ['parthners', 'partners']];
+const SLOT_OTHER = 6, SLOT_NONE = 7;
+const fold = s => String(s || '').trim().toLowerCase().replace(/[аеорсіхук]/g, c => 'aeopcixyk'['аеорсіхук'.indexOf(c)]);
+const slotOf = ch => { const f = fold(ch); if (!f) return SLOT_NONE; const i = CH_KEYS.findIndex(k => k.includes(f)); return i >= 0 ? i : SLOT_OTHER; };
+
+// Чим закінчився лід: одна колонка на лід. Причина — поле «Причина відмови» підзадачі «Отказ» (бек: leadsList[].refusal)
+const OUT = [
+  { k: 'won',    t: 'Аванс',          h: 'Угода дійшла до «Аванс отримано» або «Успішно реалізовано»' },
+  { k: 'open',   t: 'В роботі',       h: 'Угода відкрита, на якомусь етапі воронки' },
+  { k: 'post',   t: 'Відкладено',     h: 'Статус «Відкладене»' },
+  { k: 'junk',   t: 'Сміття',         h: 'Дублі, спам, не залишали заявку, недійсний номер — не справжні заявки', rx: /^(дубль|спам|не цікавились|номер не дійсний)/i },
+  { k: 'nocall', t: 'Не дозвонились', h: 'Спроби зв’язатись вичерпано', rx: /^спроби/i },
+  { k: 'region', t: 'Інший регіон',   h: 'Приватний клієнт поза Одеською областю', rx: /^інший регіон/i },
+  { k: 'noint',  t: 'Немає інтересу', h: 'Відсутній інтерес до СЕС, продукт не вирішує потребу, «після війни»', rx: /^(відсутній інтерес|продукт не вирішує|після війни)/i },
+  { k: 'nobud',  t: 'Немає бюджету',  h: 'Відсутній мінімальний бюджет для СЕС', rx: /^відсутній бюджет/i },
+  { k: 'comp',   t: 'Конкуренти',     h: 'Обрали пропозицію конкурента', rx: /^обрали конкурентів/i },
+  { k: 'other',  t: 'Інше',           h: 'Інше, не узгодили ТЗ, відмова через нашу завантаженість, причину не вказано' },
+];
+const OUT_BY = Object.fromEntries(OUT.map(o => [o.k, o]));
+const LOST = ['junk', 'nocall', 'region', 'noint', 'nobud', 'comp', 'other'];
+function outcomeOf(l) {
+  if (l.dealStatus === 'Успешно') return 'won';
+  if (l.dealStatus === 'Неуспешно') { const r = l.refusal || ''; for (const o of OUT) if (o.rx && o.rx.test(r)) return o.k; return 'other'; }
+  return /^Відклад/i.test(l.currentStatus || '') ? 'post' : 'open';
+}
+const shortStage = s => /^Нове/i.test(s) ? 'Нове' : /^Спроб/i.test(s) ? 'Спроба' : /цільов/i.test(s) ? 'Цільовий' : /потреб/i.test(s) ? 'Потреба'
+  : /^ТЗ/.test(s) ? 'ТЗ' : /^КП/.test(s) ? 'КП' : /^Згод/i.test(s) ? 'Згода' : /^Аванс/i.test(s) ? 'Аванс' : String(s).split(' ')[0];
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Number(n || 0).toLocaleString('uk-UA');
+const fp = x => { if (!isFinite(x)) return '—'; const p = x * 100; return (p >= 10 || p === 0 ? Math.round(p) : Math.round(p * 10) / 10) + '%'; };
+const leadsWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'лід' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'ліди' : 'лідів'; };
+const isoD = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const dmy = s => s ? s.slice(0, 10).split('-').reverse().join('.') : '';
+
+const state = { from: '', to: '', ct: '', lens: 'p', drill: null, fk: '' };   // fk — канал у фокусі воронки
+let model = null, picker = null, seq = 0;
+const $ = id => document.getElementById(id);
+
+// ── Період ───────────────────────────────────────────────────────
+function presetRange(p) {
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  const first = (yy, mm) => new Date(yy, mm, 1), last = (yy, mm) => new Date(yy, mm + 1, 0);
+  if (p === 'month') return [isoD(first(y, m)), isoD(now)];
+  if (p === 'prev')  return [isoD(first(y, m - 1)), isoD(last(y, m - 1))];
+  if (p === 'm3')    return [isoD(first(y, m - 3)), isoD(last(y, m - 1))];
+  if (p === 'm6')    return [isoD(first(y, m - 6)), isoD(last(y, m - 1))];
+  if (p === 'year')  return [isoD(first(y, 0)), isoD(now)];
+  return null;
+}
+const detectPreset = () => ['month', 'prev', 'm3', 'm6', 'year'].find(p => { const r = presetRange(p); return r[0] === state.from && r[1] === state.to; }) || '';
+function syncChips() {
+  const pr = detectPreset();
+  document.querySelectorAll('#presetGroup .chip').forEach(c => c.classList.toggle('active', c.dataset.preset === pr));
+  document.querySelectorAll('#ctGroup .chip').forEach(c => c.classList.toggle('active', c.dataset.ct === state.ct));
+}
+function hydrate() {
+  const h = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  const f = h.get('from') || '', t = h.get('to') || '';
+  if (iso.test(f) && iso.test(t) && f <= t) { state.from = f; state.to = t; }
+  else [state.from, state.to] = presetRange('m3');   // за замовчуванням — 3 повні місяці: ліди встигли пройти воронку
+  state.ct = ['private', 'business'].includes(h.get('ct')) ? h.get('ct') : '';
+  state.lens = h.get('l') === 'n' ? 'n' : 'p';
+}
+function save() {
+  const h = new URLSearchParams();
+  h.set('from', state.from); h.set('to', state.to);
+  if (state.ct) h.set('ct', state.ct);
+  if (state.lens === 'n') h.set('l', 'n');
+  history.replaceState(null, '', '#' + h.toString());
+  // Вкладки «Звітів» несуть той самий період і тип клієнта; «Воронка» — у режимі «Когорта», як тут
+  document.querySelectorAll('#subTabs a.stab[data-rep]').forEach(a => {
+    const q = new URLSearchParams();
+    q.set('from', state.from); q.set('to', state.to);
+    if (state.ct) q.set('ct', state.ct);
+    if (a.dataset.rep === 'funnel') q.set('mode', 'cohort'); else q.set('rep', a.dataset.rep);
+    a.href = '/reports#' + q.toString();
+  });
+}
+
+// ── Дані: ліди когорти → рядки каналів ──────────────────────────
+function buildModel(a) {
+  const stages = (a.funnel || []).map(f => String(f.stage || '').replace(/^\d+\.\s*/, ''));
+  const S = stages.length;
+  const tIdx = Math.max(0, stages.findIndex(s => /цільов/i.test(s)));
+  const mk = (key, name, slot) => ({ key, name, slot, n: 0, c: new Array(S).fill(0), stop: stages.map(() => ({})), out: {}, leads: [] });
+  const all = mk('*', 'Усі канали', -1);
+  const rows = new Map();
+  let noStage = 0, noReason = 0;
+  for (const l of a.leadsList || []) {
+    const st = Array.isArray(l.inStages) ? l.inStages.filter(i => i >= 0 && i < S) : [];
+    if (!st.length) { noStage++; continue; }
+    const raw = String(l.channel || '').trim(), slot = slotOf(raw);
+    const key = slot === SLOT_OTHER ? 'o:' + fold(raw) : 's' + slot;
+    let r = rows.get(key);
+    if (!r) rows.set(key, r = mk(key, slot === SLOT_NONE ? 'без каналу' : raw, slot));
+    const max = Math.max(...st), o = outcomeOf(l);
+    if (l.dealStatus === 'Неуспешно' && !l.refusal) noReason++;
+    const lead = { l, max, o, ch: slot === SLOT_NONE ? 'без каналу' : raw };
+    for (const row of [all, r]) {
+      row.n++;
+      for (const i of st) row.c[i]++;
+      row.stop[max][o] = (row.stop[max][o] || 0) + 1;
+      row.out[o] = (row.out[o] || 0) + 1;
+      row.leads.push(lead);
+    }
+  }
+  let list = [...rows.values()];
+  // Дрібні «інші» канали — одним рядком (якщо їх більше одного)
+  const small = list.filter(r => r.slot === SLOT_OTHER && r.n < MIN_ROW);
+  if (small.length > 1) {
+    const g = mk('o:*', `Інші канали (${small.length})`, SLOT_OTHER);
+    g.merged = true;
+    g.title = small.sort((x, y) => y.n - x.n).map(r => `${r.name} ${r.n}`).join(', ');
+    for (const r of small) {
+      g.n += r.n; r.c.forEach((v, i) => { g.c[i] += v; });
+      r.stop.forEach((s, i) => { for (const k in s) g.stop[i][k] = (g.stop[i][k] || 0) + s[k]; });
+      for (const k in r.out) g.out[k] = (g.out[k] || 0) + r.out[k];
+      g.leads.push(...r.leads);
+    }
+    list = list.filter(r => !small.includes(r)).concat(g);
+  }
+  const rank = r => r.slot === SLOT_NONE ? 2 : r.merged ? 1 : 0;
+  list.sort((x, y) => rank(x) - rank(y) || y.n - x.n || x.name.localeCompare(y.name, 'uk'));
+  const maxN = Math.max(1, ...list.map(r => r.n));   // шкала «у лідах»: найбільший канал — на всю висоту
+  return { stages, S, tIdx, all, rows: list, noStage, noReason, maxN };
+}
+const rowByKey = k => k === '*' ? model.all : model.rows.find(r => r.key === k);
+const colorOf = r => r.key === '*' ? 'var(--chA)' : `var(--ch${r.slot})`;
+const xs = k => PAD + k * (VW - 2 * PAD) / (model.S - 1);
+
+// ── Стрічка каналу: вузли (етапи) + смуги між ними ──────────────
+function ribbonSVG(r) {
+  const S = model.S, cy = VH / 2;
+  // «у лідах» — канали в одній шкалі; «Усі канали» (сума) завжди у своїй, інакше канали стали б нитками
+  const base = state.lens === 'n' && r.key !== '*' ? model.maxN : r.c[0];
+  const hs = r.c.map(v => v > 0 && base > 0 ? Math.max(1.6, v / base * MAXH) : 0);
+  let d = '';
+  for (let k = 0; k < S - 1; k++) {
+    const h0 = hs[k], h1 = hs[k + 1];
+    if (!h0) continue;
+    const x0 = xs(k) + NW / 2, x1 = xs(k + 1) - NW / 2, xm = (x0 + x1) / 2;
+    d += `M${x0},${cy - h0 / 2}C${xm},${cy - h0 / 2} ${xm},${cy - h1 / 2} ${x1},${cy - h1 / 2}L${x1},${cy + h1 / 2}C${xm},${cy + h1 / 2} ${xm},${cy + h0 / 2} ${x0},${cy + h0 / 2}Z`;
+  }
+  const nodes = hs.map((h, k) => h ? `<rect x="${xs(k) - NW / 2}" y="${(cy - h / 2).toFixed(2)}" width="${NW}" height="${h.toFixed(2)}" rx="1.5"/>` : '').join('');
+  const c = colorOf(r);
+  return `<svg viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="none" aria-hidden="true"><path class="band" d="${d}" style="fill:${c}"/><g style="fill:${c}">${nodes}</g></svg>`;
+}
+function rowHTML(r) {
+  const tg = r.c[model.tIdx], av = r.c[model.S - 1];
+  const val = state.lens === 'n'
+    ? `<span>цільові <b>${fmt(tg)}</b></span><span>аванс <b>${fmt(av)}</b></span>`
+    : `<span>цільові <b>${fp(tg / r.n)}</b></span><span>аванс <b>${fp(av / r.n)}</b></span>`;
+  const few = r.key !== '*' && r.n < FEW;
+  return `<div class="lf-row${r.key === '*' ? ' all' : ''}" data-r="${esc(r.key)}">
+    <div class="lf-lbl"><i style="background:${colorOf(r)}"></i><div class="tx"><span class="nm"${r.title ? ` title="${esc(r.title)}"` : ''}>${esc(r.name)}</span><span class="n">${fmt(r.n)} ${leadsWord(r.n)}</span></div></div>
+    <div class="lf-plot">${ribbonSVG(r)}</div>
+    <div class="lf-val${few ? ' few' : ''}"${few ? ' title="Менше 20 лідів — відсоток випадковий"' : ''}>${val}</div>
+  </div>`;
+}
+function chartHTML() {
+  const m = model;
+  const head = `<div class="lf-row lf-head"><div class="lf-lbl"></div><div class="lf-plot">${m.stages.map((s, k) =>
+    `<span class="lf-st" style="left:${(xs(k) / VW * 100).toFixed(2)}%" title="${esc(s)}">${esc(shortStage(s))}</span>`).join('')}</div><div class="lf-val"></div></div>`;
+  return `<div class="lf-box">
+    <div class="lf-top"><span class="hint">${state.lens === 'n' ? 'Товщина — кількість лідів, у всіх каналах одна шкала' : 'Товщина — частка лідів каналу, що дійшли до етапу'} · ${TOUCH ? 'натисни на етап — хто на ньому зупинився' : 'наведи на етап — деталі, клік — ці ліди'}</span>
+      <span class="lf-lens" id="lensGroup"><span class="chip${state.lens === 'p' ? ' active' : ''}" data-l="p">% від лідів каналу</span><span class="chip${state.lens === 'n' ? ' active' : ''}" data-l="n">у лідах</span></span></div>
+    <div class="lf-chart" id="lfChart"><div class="lf-hl" id="lfHl"></div>${head}${[m.all, ...m.rows].map(rowHTML).join('')}<div class="lf-tip" id="lfTip" role="tooltip"></div></div>
+  </div>`;
+}
+// Що сталося з тими, хто зупинився на етапі (для підказки й списку)
+function stopLines(r, k) {
+  return Object.entries(r.stop[k]).sort((a, b) => b[1] - a[1]).map(([o, n]) => ({ o, n, t: OUT_BY[o] ? OUT_BY[o].t : o }));
+}
+function tipHTML(r, k) {
+  const m = model, n = r.c[k], s = m.stages[k];
+  let h = `<div class="t">${esc(r.name)} · ${esc(s)}</div>`;
+  h += k === 0 ? `<div class="big"><b>${fmt(n)}</b> ${leadsWord(n)}</div>`
+    : `<div class="big"><b>${fmt(n)}</b> з ${fmt(r.n)} — <b>${fp(n / r.n)}</b></div><div class="m">з попереднього етапу — ${fp(r.c[k - 1] ? n / r.c[k - 1] : NaN)}</div>`;
+  const lines = stopLines(r, k), stopN = lines.reduce((x, y) => x + y.n, 0);
+  if (stopN) {
+    h += `<div class="s">${k === m.S - 1 ? 'На цьому етапі' : 'Зупинились тут'} — <b>${fmt(stopN)}</b>:</div>`;
+    h += lines.slice(0, 7).map(x => `<div class="r"><b>${fmt(x.n)}</b>${esc(x.t.toLowerCase())}</div>`).join('');
+  }
+  if (n) h += `<div class="h">клік — ${k === m.S - 1 ? 'ці ліди' : 'хто зупинився тут'}</div>`;
+  return h;
+}
+
+// ── «Чим закінчились» ───────────────────────────────────────────
+function matrixHTML() {
+  const m = model, d = state.drill;
+  const th = k => `<th${k === 'open' || k === 'junk' ? ' class="bl"' : ''} title="${esc(OUT_BY[k].h)}">${esc(OUT_BY[k].t)}</th>`;
+  let h = `<div class="lf-wrap"><table class="lf-tbl"><thead>
+    <tr class="g"><th class="nm" rowspan="2">Канал</th><th rowspan="2">Лідів</th><th rowspan="2" title="${esc(OUT_BY.won.h)}">Аванс</th><th colspan="2" class="bl">Ще не закрито</th><th colspan="${LOST.length}" class="bl">Відмова — причина</th></tr>
+    <tr>${['open', 'post', ...LOST].map(th).join('')}</tr></thead><tbody>`;
+  for (const r of [m.all, ...m.rows]) {
+    const c = colorOf(r);
+    h += `<tr${r.key === '*' ? ' class="all"' : ''}><td class="nm"${r.title ? ` title="${esc(r.title)}"` : ''}><i style="background:${c}"></i>${esc(r.name)}</td><td>${fmt(r.n)}</td>`;
+    for (const k of ['won', 'open', 'post', ...LOST]) {
+      const n = r.out[k] || 0, bl = k === 'open' || k === 'junk' ? ' bl' : '';
+      if (!n) { h += `<td class="z${bl}">—</td>`; continue; }
+      const p = n / r.n, sel = d && d.r === r.key && d.out === k ? ' sel' : '';
+      h += `<td class="c${bl}${sel}" data-r="${esc(r.key)}" data-o="${k}" title="${esc(r.name)} · ${esc(OUT_BY[k].t)}: ${fmt(n)} з ${fmt(r.n)}"><b>${fp(p)}</b><span>${fmt(n)}</span><i style="width:calc((100% - 20px) * ${p.toFixed(4)});background:${c}"></i></td>`;
+    }
+    h += `</tr>`;
+  }
+  h += `</tbody></table></div>`;
+  const notes = [];
+  if (m.noReason) {
+    const gap = state.from <= '2026-07-31' && state.to >= '2026-05-01';
+    notes.push(`Відмов без причини — ${fmt(m.noReason)}, вони в «Інше»${gap ? ': за травень–липень 2026 причини відмов в ERP не завантажені' : ''}.`);
+  }
+  const merged = m.rows.find(r => r.merged);
+  if (merged) notes.push(`«${esc(merged.name.replace(/\s*\(\d+\)$/, ''))}» — канали, з яких за період менше ${MIN_ROW} лідів: ${esc(merged.title)}.`);
+  if (m.noStage) notes.push(`${fmt(m.noStage)} ${leadsWord(m.noStage)} без жодного етапу воронки не враховано.`);
+  return h + (notes.length ? `<div class="lf-note">${notes.join('<br>')}</div>` : '<div class="lf-note"></div>');
+}
+
+// ── Список лідів ────────────────────────────────────────────────
+function outcomeText(x) {
+  if (x.o === 'won') return /реалізовано/i.test(x.l.currentStatus || '') ? 'Реалізовано' : 'Аванс';
+  if (x.o === 'post') return 'Відкладено';
+  if (x.o === 'open') return 'В роботі';
+  return 'Відмова: ' + (x.l.refusal || 'причину не вказано');
+}
+function drillHTML() {
+  const d = state.drill; if (!d) return '';
+  const r = rowByKey(d.r); if (!r) return '';
+  const m = model;
+  let leads, title, sub = '';
+  if (d.stage != null) {
+    const k = d.stage;
+    leads = r.leads.filter(x => x.max === k);
+    title = `${r.name} · ${k === m.S - 1 ? 'дійшли до' : 'зупинились на'} «${m.stages[k]}» — ${fmt(leads.length)}`;
+    sub = k === 0 ? '' : `До етапу дійшли <b>${fmt(r.c[k])}</b> з ${fmt(r.n)} (${fp(r.c[k] / r.n)}), з попереднього — ${fp(r.c[k - 1] ? r.c[k] / r.c[k - 1] : NaN)}. `;
+    const lines = stopLines(r, k);
+    if (lines.length) sub += lines.map(x => `${esc(x.t.toLowerCase())} <b>${fmt(x.n)}</b>`).join(' · ');
+  } else {
+    leads = r.leads.filter(x => x.o === d.out);
+    title = `${r.name} · ${OUT_BY[d.out].t} — ${fmt(leads.length)}`;
+    sub = esc(OUT_BY[d.out].h);
+  }
+  leads = leads.slice().sort((a, b) => String(b.l.createdDate).localeCompare(String(a.l.createdDate)) || Number(b.l.id) - Number(a.l.id));
+  const showCh = r.key === '*' || r.merged;
+  const rowsH = leads.map(x => `<tr><td><a href="https://solar.planfix.ua/task/${encodeURIComponent(x.l.id)}" target="_blank" rel="noopener">${esc(x.l.id)}</a></td>
+    <td class="nmc" title="${esc(x.l.name)}">${esc(x.l.name)}</td>${showCh ? `<td>${esc(x.ch)}</td>` : ''}<td>${esc(dmy(x.l.createdDate))}</td>
+    <td>${esc(shortStage(m.stages[x.max] || ''))}</td><td>${esc(outcomeText(x))}</td><td>${esc(x.l.manager || '—')}</td></tr>`).join('');
+  return `<div class="section-h" id="drillH"><h2>📋 ${esc(title)}</h2><a class="lf-close" id="drillClose">× закрити</a></div>
+    ${sub ? `<div class="lf-dsub">${sub}</div>` : ''}
+    <div class="lf-wrap"><table class="lf-leads"><thead><tr><th>№</th><th>Назва</th>${showCh ? '<th>Канал</th>' : ''}<th>Створено</th><th>Дійшов до</th><th>Чим закінчилось</th><th>Виконавець</th></tr></thead>
+    <tbody>${rowsH || `<tr><td colspan="${showCh ? 7 : 6}">Лідів нема</td></tr>`}</tbody></table></div>`;
+}
+
+// ── «Де випадають ліди» ─────────────────────────────────────────
+// Воронка зверху вниз: ширина смуги — скільки лідів дійшло до етапу, кольори — канали (порядок — як у рядках нижче).
+// На кожному етапі ті, хто на ньому вибув (відмова або «Відкладене»), відгалужуються праворуч і закінчуються підписом
+// з причинами; хто ще в роботі на етапі — коротка смужка вниз, що тане. Розкладка — у пікселях ширини контейнера.
+const fnExit = (r, k) => { let n = 0; const st = r.stop[k] || {}; for (const o in st) if (o !== 'open' && o !== 'won') n += st[o]; return n; };
+const fnWork = (r, k) => (r.stop[k] && r.stop[k].open) || 0;
+const fnRow = () => (state.fk && rowByKey(state.fk)) || model.all;
+const px = v => Math.round(v * 100) / 100;
+function fnLayout(W) {
+  const m = model, S = m.S, mob = W < 560;
+  const leftW = mob ? 76 : 132;
+  const bandW = mob ? Math.max(80, Math.min(120, W * 0.28)) : Math.max(220, Math.min(330, W * 0.25));
+  const s = bandW / Math.max(1, m.all.c[0]);                 // пікселів на лід; шкала — усі канали, і у фокусі теж
+  const R = mob ? 8 : 12, NH = 5, STUB = 14, TAILD = 22;
+  const xEnd = leftW + bandW + R + (mob ? 14 : 30), xLbl = xEnd + (mob ? 8 : 14);
+  const LBL = mob ? 64 : 50, STG = mob ? 38 : 40;             // місце під підпис вибулих і під підпис етапу
+  const ex = [], wk = [];
+  for (let k = 0; k < S; k++) { ex.push(k < S - 1 ? fnExit(m.all, k) : 0); wk.push(k < S - 1 ? fnWork(m.all, k) : 0); }
+  const has = k => k < S - 1 && (ex[k] > 0 || wk[k] > 0);
+  const cyOf = (y, k) => y + NH + R + ex[k] * s / 2;          // центр підпису — посередині відгалуження
+  const ys = []; let y = 8;
+  for (let k = 0; k < S; k++) {
+    ys.push(y);
+    if (k === S - 1) break;
+    let next = y + Math.max(STG, (ex[k] ? NH + R + ex[k] * s : NH + STUB) + 10);
+    if (has(k) && has(k + 1)) next = Math.max(next, cyOf(y, k) + LBL + 6 - (NH + R + ex[k + 1] * s / 2));
+    y = next;
+  }
+  return { W, leftW, s, R, NH, STUB, TAILD, xEnd, xLbl, ys, H: Math.ceil(ys[S - 1] + NH + TAILD + 6), has, cyOf };
+}
+function fnSVG(L) {
+  const m = model, S = m.S, rows = m.rows, x0 = L.leftW, { s, R, NH, STUB, TAILD, ys, xEnd } = L;
+  const box = (x, y, w, h) => `M${px(x)},${px(y)}h${px(w)}v${px(h)}h${px(-w)}Z`;
+  const strand = (r, k, t, d, w) => `<path class="fn-s${w >= 3 ? ' sep' : ''}" data-ch="${esc(r.key)}" data-k="${k}" data-t="${t}" d="${d}" style="fill:${colorOf(r)}"/>`;
+  let defs = '<linearGradient id="fnFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>';
+  let body = '', nodes = '';
+  for (let k = 0; k < S; k++) {
+    const y = ys[k], yb = y + NH, B = x0 + m.all.c[k] * s;
+    nodes += `<rect class="fn-node" x="${px(x0)}" y="${px(y)}" width="${px(Math.max(1.5, m.all.c[k] * s))}" height="${NH}" rx="1.5"/>`;
+    let x = x0;
+    if (k === S - 1) {   // дійшли до авансу — смужка вниз
+      for (const r of rows) { const w = r.c[k] * s; if (w > 0) body += strand(r, k, 'won', box(x, yb, w, TAILD), w); x += w; }
+      continue;
+    }
+    for (const r of rows) { const w = r.c[k + 1] * s; if (w > 0) body += strand(r, k, 'go', box(x, yb, w, ys[k + 1] - yb), w); x += w; }
+    const x1 = x; let stubs = '';
+    for (const r of rows) { const w = fnWork(r, k) * s; if (w > 0) stubs += strand(r, k, 'work', box(x, yb, w, STUB), w); x += w; }
+    if (stubs) {
+      defs += `<mask id="fnM${k}" maskUnits="userSpaceOnUse"><rect x="${px(x1)}" y="${px(yb)}" width="${px(x - x1)}" height="${STUB}" fill="url(#fnFade)"/></mask>`;
+      body += `<g mask="url(#fnM${k})">${stubs}</g>`;
+    }
+    for (const r of rows) {   // вибули: поворот праворуч концентричними дугами (центр — праворуч від етапу), далі — до підпису
+      const w = fnExit(r, k) * s; if (w <= 0) continue;
+      const a = x, b = x + w, Ro = R + B - a, Ri = R + B - b, cx = B + R;
+      body += strand(r, k, 'out', `M${px(a)},${px(yb)}A${px(Ro)},${px(Ro)} 0 0 0 ${px(cx)},${px(yb + Ro)}L${px(xEnd)},${px(yb + Ro)}L${px(xEnd)},${px(yb + Ri)}L${px(cx)},${px(yb + Ri)}A${px(Ri)},${px(Ri)} 0 0 1 ${px(b)},${px(yb)}Z`, w);
+      x += w;
+    }
+  }
+  return `<svg width="${L.W}" height="${L.H}" viewBox="0 0 ${L.W} ${L.H}" aria-hidden="true"><defs>${defs}</defs>${body}${nodes}</svg>`;
+}
+const fnWhy = (r, k) => Object.entries(r.stop[k] || {}).filter(([o]) => o !== 'open' && o !== 'won').sort((x, y) => y[1] - x[1]);
+function fnLabels(L) {
+  const m = model, S = m.S, r = fnRow();
+  let h = '';
+  for (let k = 0; k < S; k++) {
+    const n = r.c[k];
+    h += `<div class="fn-st${k === S - 1 ? ' won' : ''}" style="top:${px(L.ys[k] + L.NH / 2)}px;width:${L.leftW - 12}px" title="${esc(m.stages[k])}"><b>${esc(shortStage(m.stages[k]))}</b><span><em>${fmt(n)}</em>${k && r.c[0] ? ' · ' + fp(n / r.c[0]) : ''}</span></div>`;
+    if (!L.has(k)) continue;
+    const e = fnExit(r, k), w = fnWork(r, k);
+    if (!e && !w) continue;   // у фокусі канал на цьому етапі нікого не втратив
+    const why = fnWhy(r, k).map(([o, c]) => `${esc(OUT_BY[o].t.toLowerCase())} <b>${fmt(c)}</b>`).join(' · ');
+    const l1 = (e ? `вибули <b>${fmt(e)}</b><span> з ${fmt(n)} · ${fp(e / n)}</span>` : '') + (w ? `<span>${e ? ' · ' : ''}ще в роботі ${fmt(w)}</span>` : '');
+    h += `<div class="fn-ex" data-k="${k}" style="top:${px(L.cyOf(L.ys[k], k))}px;left:${L.xLbl - 6}px"${e ? ` title="${fp(e / n)} — частка тих, хто дійшов до «${esc(m.stages[k])}»"` : ''}><div class="l1">${l1}</div>${why ? `<div class="l2">${why}</div>` : ''}</div>`;
+  }
+  return h;
+}
+function fnTipHTML(r, k, t) {
+  const m = model;
+  let h = `<div class="t">${esc(r.name)}</div>`;
+  if (t === 'go' || t === 'won') {
+    const kk = t === 'go' ? k + 1 : k, n = r.c[kk];
+    h += `<div class="big">дійшли до «${esc(m.stages[kk])}»: <b>${fmt(n)}</b> з ${fmt(r.n)} — <b>${fp(r.n ? n / r.n : NaN)}</b></div>`;
+    h += `<div class="h">клік — ${state.fk === r.key ? 'усі канали' : 'лише цей канал'}</div>`;
+  } else if (t === 'work') {
+    h += `<div class="big">ще в роботі на «${esc(m.stages[k])}»: <b>${fmt(fnWork(r, k))}</b></div><div class="h">клік — хто зупинився тут</div>`;
+  } else {
+    const e = fnExit(r, k);
+    h += `<div class="big">вибули на «${esc(m.stages[k])}»: <b>${fmt(e)}</b></div><div class="m">${fp(r.c[k] ? e / r.c[k] : NaN)} з ${fmt(r.c[k])}, хто дійшов до етапу</div>`;
+    h += fnWhy(r, k).map(([o, c]) => `<div class="r"><b>${fmt(c)}</b>${esc(OUT_BY[o].t.toLowerCase())}</div>`).join('');
+    h += `<div class="h">клік — хто зупинився тут</div>`;
+  }
+  return h;
+}
+function funnelHTML() {
+  const m = model;
+  const chip = (key, name, n, color) => `<span class="fn-chip${(state.fk || '') === key ? ' active' : ''}" data-fk="${esc(key)}">${color ? `<i style="background:${color}"></i>` : ''}${esc(name)} <b>${fmt(n)}</b></span>`;
+  return `<div class="section-h"><h2>🔻 Де випадають ліди</h2><span class="hint">${TOUCH ? 'натисни на канал — лише його цифри, на вибулих — хто зупинився' : 'наведи — деталі · клік по каналу — лише його цифри · по вибулих — хто зупинився'}</span></div>
+    <div class="fn-box"><div class="fn-chips" id="fnChips">${chip('', 'Усі канали', m.all.n)}${m.rows.map(r => chip(r.key, r.name, r.n, colorOf(r))).join('')}</div><div class="fn" id="fn"></div>${fnNote()}</div>`;
+}
+// Причин відмов за травень–липень 2026 в ERP нема — такі відмови у підписах ідуть як «інше»
+function fnNote() {
+  const gap = state.from <= '2026-07-31' && state.to >= '2026-05-01';
+  return gap && model.noReason ? `<div class="fn-note">«Інше» тут — разом із відмовами без причини (${fmt(model.noReason)}): за травень–липень 2026 причини відмов в ERP не завантажені.</div>` : '';
+}
+function drawFunnel() {
+  const el = $('fn'); if (!el) return;
+  const W = Math.floor(el.clientWidth); if (!W) return;
+  const L = fnLayout(W);
+  el.style.height = L.H + 'px';
+  el.innerHTML = fnSVG(L) + fnLabels(L) + '<div class="lf-tip" id="fnTip" role="tooltip"></div>';
+  el.dataset.w = W;
+  fnDim(state.fk);
+  if (!el._bound) { el._bound = true; bindFunnel(el); }
+}
+function fnDim(key) { document.querySelectorAll('#fn .fn-s').forEach(p => p.classList.toggle('dim', !!key && p.dataset.ch !== key)); }
+function setFocus(key) {
+  state.fk = key || '';
+  document.querySelectorAll('#fnChips .fn-chip').forEach(c => c.classList.toggle('active', c.dataset.fk === state.fk));
+  drawFunnel();
+}
+function bindFunnel(el) {
+  const hideTip = () => { const t = $('fnTip'); if (t) { t.style.display = 'none'; t.dataset.k = ''; } };
+  el.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return;
+    const tip = $('fnTip'), p = e.target.closest('.fn-s');
+    if (!p) { hideTip(); fnDim(state.fk); return; }
+    if (!state.fk) fnDim(p.dataset.ch);
+    const id = p.dataset.ch + '|' + p.dataset.k + '|' + p.dataset.t;
+    if (tip.dataset.k !== id) { tip.innerHTML = fnTipHTML(rowByKey(p.dataset.ch), +p.dataset.k, p.dataset.t); tip.dataset.k = id; }
+    tip.style.display = 'block';
+    const b = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    let left = e.clientX - b.left + 16, top = e.clientY - b.top + 14;
+    if (left + w > b.width - 4) left = e.clientX - b.left - w - 16;
+    if (top + h > b.height) top = Math.max(0, e.clientY - b.top - h - 14);
+    tip.style.left = Math.max(0, left) + 'px'; tip.style.top = top + 'px';
+  });
+  el.addEventListener('pointerleave', () => { hideTip(); fnDim(state.fk); });
+  el.addEventListener('click', e => {
+    const lbl = e.target.closest('.fn-ex');
+    if (lbl) { setDrill({ r: state.fk || '*', stage: +lbl.dataset.k }); return; }
+    const p = e.target.closest('.fn-s'); if (!p) return;
+    if (p.dataset.t === 'out' || p.dataset.t === 'work') setDrill({ r: p.dataset.ch, stage: +p.dataset.k });
+    else setFocus(state.fk === p.dataset.ch ? '' : p.dataset.ch);
+  });
+}
+
+// ── Рендер ──────────────────────────────────────────────────────
+function render(scrollToDrill) {
+  const m = model, a = m.all;
+  if (!a.n) { $('content').innerHTML = '<div class="empty">За цей період лідів нема.</div>'; return; }
+  const open = (a.out.open || 0) + (a.out.post || 0);
+  const today = isoD(new Date()), d30 = isoD(new Date(Date.now() - 30 * 864e5));
+  const fresh = state.to >= d30;
+  const sum = `<div class="lf-sum"><b>${fmt(a.n)}</b> ${leadsWord(a.n)} за період · <b>${fp(a.c[m.tIdx] / a.n)}</b> стали цільовими · <b>${fp(a.c[m.S - 1] / a.n)}</b> дійшли до авансу · ще не закрито <b>${fmt(open)}</b> (в роботі ${fmt(a.out.open || 0)}, відкладено ${fmt(a.out.post || 0)})${fresh ? `<span class="note"> — ліди останніх тижнів ще рухаються, відсотки ${state.to >= today ? 'зростуть' : 'ще зростуть'}</span>` : ''}</div>`;
+  $('content').innerHTML = sum
+    + funnelHTML()
+    + `<div class="section-h"><h2>🧭 Як рухаються ліди по каналах</h2><span class="hint">ліди, створені з ${dmy(state.from)} по ${dmy(state.to)}</span></div>`
+    + chartHTML()
+    + `<div class="section-h"><h2>🏁 Чим закінчились</h2><span class="hint">% від лідів каналу · ${TOUCH ? 'натисни на клітинку' : 'клік по клітинці'} — ці ліди</span></div>`
+    + matrixHTML()
+    + `<div id="drill">${drillHTML()}</div>`;
+  bindContent();
+  fitStageLabels();
+  drawFunnel();
+  if (scrollToDrill && $('drillH')) $('drillH').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function fitStageLabels() {
+  const head = document.querySelector('.lf-head'); if (!head) return;
+  head.classList.remove('stg');
+  const b = [...head.querySelectorAll('.lf-st')].map(e => e.getBoundingClientRect());
+  head.classList.toggle('stg', b.some((x, i) => i > 0 && x.left < b[i - 1].right + 4));
+}
+let _rsz = 0;
+window.addEventListener('resize', () => { clearTimeout(_rsz); _rsz = setTimeout(() => {
+  fitStageLabels();
+  const el = $('fn'); if (el && +el.dataset.w !== Math.floor(el.clientWidth)) drawFunnel();
+}, 120); });
+function setDrill(d) {
+  const same = state.drill && d && state.drill.r === d.r && state.drill.stage === d.stage && state.drill.out === d.out;
+  state.drill = same ? null : d;
+  render(!!state.drill);
+}
+function bindContent() {
+  document.querySelectorAll('#fnChips .fn-chip').forEach(c => {
+    c.addEventListener('click', () => setFocus(state.fk === c.dataset.fk ? '' : c.dataset.fk));
+    c.addEventListener('mouseenter', () => { if (!state.fk && c.dataset.fk) fnDim(c.dataset.fk); });
+    c.addEventListener('mouseleave', () => fnDim(state.fk));
+  });
+  document.querySelectorAll('#lensGroup .chip').forEach(c => c.addEventListener('click', () => {
+    if (state.lens === c.dataset.l) return;
+    state.lens = c.dataset.l; save(); render();
+  }));
+  const chart = $('lfChart'), tip = $('lfTip'), hl = $('lfHl');
+  const stageAt = (plot, clientX) => {
+    const b = plot.getBoundingClientRect(), u = (clientX - b.left) / b.width * VW;
+    return Math.max(0, Math.min(model.S - 1, Math.round((u - PAD) / ((VW - 2 * PAD) / (model.S - 1)))));
+  };
+  chart.querySelectorAll('.lf-row[data-r] .lf-plot').forEach(plot => {
+    const r = rowByKey(plot.parentElement.dataset.r);
+    plot.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
+      const k = stageAt(plot, e.clientX);
+      hl.style.left = `calc(var(--lw) + (100% - var(--lw) - var(--rw)) * ${(xs(k) / VW).toFixed(4)})`;
+      hl.style.display = 'block';
+      if (tip.dataset.k !== r.key + '|' + k) { tip.innerHTML = tipHTML(r, k); tip.dataset.k = r.key + '|' + k; }
+      tip.style.display = 'block';
+      const cb = chart.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+      let left = e.clientX - cb.left + 16, top = e.clientY - cb.top + 14;
+      if (left + w > cb.width - 4) left = e.clientX - cb.left - w - 16;
+      if (top + h > cb.height + 40) top = Math.max(0, e.clientY - cb.top - h - 14);
+      tip.style.left = Math.max(0, left) + 'px'; tip.style.top = top + 'px';
+    });
+    plot.addEventListener('pointerleave', () => { tip.style.display = 'none'; tip.dataset.k = ''; hl.style.display = 'none'; });
+    plot.addEventListener('click', e => { const k = stageAt(plot, e.clientX); if (r.c[k]) setDrill({ r: r.key, stage: k }); });
+  });
+  document.querySelectorAll('.lf-tbl td.c').forEach(td => td.addEventListener('click', () => setDrill({ r: td.dataset.r, out: td.dataset.o })));
+  const dc = $('drillClose');
+  if (dc) dc.addEventListener('click', e => { e.preventDefault(); state.drill = null; render(); });
+}
+
+async function load() {
+  const my = ++seq;
+  state.drill = null;
+  $('content').innerHTML = '<div class="loading">Завантаження…</div>';
+  try {
+    const q = `sheet_funnel&from=${encodeURIComponent(state.from)}&to=${encodeURIComponent(state.to)}&mode=cohort` + (state.ct ? `&clientType=${encodeURIComponent(state.ct)}` : '');
+    const a = await Auth.apiFetch(q);
+    if (my !== seq) return;
+    if (!a || !Array.isArray(a.funnel) || !a.funnel.length) throw new Error((a && a.error) || 'порожня відповідь');
+    model = buildModel(a);
+    if (state.fk && !rowByKey(state.fk)) state.fk = '';
+    render();
+  } catch (e) {
+    if (my !== seq) return;
+    $('content').innerHTML = `<div class="error-box">Не вдалося завантажити дані: ${esc(e.message || e)}</div>`;
+  }
+}
+
+function bindToolbar() {
+  picker = initDateRange({ inputId: 'dateRange', from: state.from, to: state.to, onChange: (f, t) => { state.from = f; state.to = t; syncChips(); save(); load(); } });
+  document.querySelectorAll('#presetGroup .chip').forEach(c => c.addEventListener('click', () => {
+    [state.from, state.to] = presetRange(c.dataset.preset);
+    if (picker) picker.setDates(state.from, state.to);
+    syncChips(); save(); load();
+  }));
+  document.querySelectorAll('#ctGroup .chip').forEach(c => c.addEventListener('click', () => {
+    if (state.ct === c.dataset.ct) return;
+    state.ct = c.dataset.ct; syncChips(); save(); load();
+  }));
+  const modal = $('helpModal');
+  const close = () => modal.classList.remove('open');
+  $('btnHelp').addEventListener('click', () => modal.classList.add('open'));
+  $('helpClose').addEventListener('click', close);
+  modal.addEventListener('click', e => { if (e.target === modal) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+}
+
+Auth.require('reports').then(user => {
+  AppHeader.mount({ active: 'reports', user });
+  Auth.filterSubNav(user);
+  const roles = (user && user.roles) || {};
+  hydrate(); syncChips(); bindToolbar(); save();
+  if (!roles.admin && !roles.reports_funnel) {
+    $('content').innerHTML = '<div class="empty">Ця сторінка показує дані «Воронки», а доступу до неї у вас нема — попросіть адміністратора.</div>';
+    return;
+  }
+  load();
+});
+</script>
+</body>
+</html>
